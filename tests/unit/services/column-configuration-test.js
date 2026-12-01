@@ -2,21 +2,59 @@ import { module, test } from 'qunit';
 import { setupTest } from 'frontend-openproceshuis/tests/helpers';
 
 const CONTEXT = 'test-context';
-const STORAGE_KEY = `COLUMN_CONFIGURATION_${CONTEXT}`;
 
-const FIELDS = [
-  { key: 'title', label: 'Titel', isFixed: true, isDefault: true },
-  {
-    key: 'description',
-    label: 'Beschrijving',
-    isFixed: true,
-    isDefault: true,
-    tooltipFor: 'title',
-  },
-  { key: 'blueprint', label: 'Blauwdruk', iconFor: 'title' },
-  { key: 'organization', label: 'Opgeladen door', isDefault: true },
-  { key: 'created', label: 'Aangemaakt op' },
-];
+class FakeTableColumn {
+  order = null;
+  isVisible = null;
+  saveCount = 0;
+
+  #persisted = { order: null, isVisible: null };
+
+  get hasDirtyAttributes() {
+    return (
+      this.order !== this.#persisted.order ||
+      this.isVisible !== this.#persisted.isVisible
+    );
+  }
+
+  resetToDefaults() {
+    this.order = null;
+    this.isVisible = null;
+  }
+
+  async save() {
+    this.saveCount += 1;
+    this.#persisted = { order: this.order, isVisible: this.isVisible };
+  }
+}
+
+function buildFields(overrides = {}) {
+  return [
+    { key: 'title', label: 'Titel', isFixed: true, isDefault: true },
+    {
+      key: 'description',
+      label: 'Beschrijving',
+      isFixed: true,
+      isDefault: true,
+      tooltipFor: 'title',
+    },
+    { key: 'blueprint', label: 'Blauwdruk', iconFor: 'title' },
+    { key: 'organization', label: 'Opgeladen door', isDefault: true },
+    { key: 'created', label: 'Aangemaakt op' },
+  ].map((field, index) => {
+    const tableColumn = new FakeTableColumn();
+    tableColumn.isVisible = overrides[field.key]?.isVisible ?? null;
+
+    return {
+      ...field,
+      defaultOrder: index + 1,
+      tableColumn,
+      get isVisible() {
+        return tableColumn.isVisible;
+      },
+    };
+  });
+}
 
 function keysOf(columns) {
   return columns.map((column) => column.key);
@@ -34,20 +72,15 @@ module(
     setupTest(hooks);
 
     hooks.beforeEach(function () {
-      window.localStorage.clear();
+      this.fields = buildFields();
       this.service = this.owner.lookup('service:column-configuration');
     });
 
-    hooks.afterEach(function () {
-      window.localStorage.clear();
-    });
-
     module('initialize', function () {
-      test('builds the default configuration for the given fields and context', function (assert) {
-        this.service.initialize(FIELDS, CONTEXT);
+      test('builds the default configuration for the given fields and context', async function (assert) {
+        this.service.initialize(this.fields, CONTEXT);
 
         assert.strictEqual(this.service.context, CONTEXT);
-        assert.strictEqual(this.service.storageKey, STORAGE_KEY);
         assert.deepEqual(this.service.configuration, [
           { key: 'title', isFixed: true, isSelected: true, position: 0 },
           { key: 'description', isFixed: true, isSelected: true, position: 1 },
@@ -62,8 +95,8 @@ module(
         ]);
       });
 
-      test('starts with the draft and the saved configuration in sync', function (assert) {
-        this.service.initialize(FIELDS, CONTEXT);
+      test('starts with the draft and the saved configuration in sync', async function (assert) {
+        this.service.initialize(this.fields, CONTEXT);
 
         assert.deepEqual(
           this.service.savedConfiguration,
@@ -71,43 +104,42 @@ module(
         );
       });
 
-      test('keeps the saved configuration when re-initialized with the same context', function (assert) {
-        this.service.initialize(FIELDS, CONTEXT);
+      test('keeps the saved configuration when re-initialized with the same context', async function (assert) {
+        this.service.initialize(this.fields, CONTEXT);
         this.service.deselectColumn('organization');
-        this.service.saveConfiguration();
-        this.service.initialize(FIELDS, CONTEXT);
+        await this.service.saveConfiguration();
+        this.service.initialize(this.fields, CONTEXT);
 
         assert.false(this.service.isSelected('organization'));
       });
 
-      test('discards an unsaved draft when re-initialized with the same context', function (assert) {
-        this.service.initialize(FIELDS, CONTEXT);
+      test('discards an unsaved draft when re-initialized with the same context', async function (assert) {
+        this.service.initialize(this.fields, CONTEXT);
         this.service.deselectColumn('organization');
-        this.service.initialize(FIELDS, CONTEXT);
+        this.service.initialize(this.fields, CONTEXT);
 
         assert.true(this.service.isSelected('organization'));
       });
 
-      test('rebuilds the configuration when initialized with a different context', function (assert) {
-        this.service.initialize(FIELDS, CONTEXT);
+      test('rebuilds the configuration when initialized with a different context', async function (assert) {
+        this.service.initialize(this.fields, CONTEXT);
         this.service.deselectColumn('organization');
-        this.service.saveConfiguration();
-        this.service.initialize(FIELDS, 'another-context');
+        this.service.initialize(buildFields(), 'another-context');
 
-        assert.true(this.service.isSelected('organization'));
-        assert.strictEqual(
-          this.service.storageKey,
-          'COLUMN_CONFIGURATION_another-context',
+        assert.strictEqual(this.service.context, 'another-context');
+        assert.true(
+          this.service.isSelected('organization'),
+          'the unsaved draft from the previous context is gone',
         );
       });
     });
 
     module('derived state', function (hooks) {
       hooks.beforeEach(function () {
-        this.service.initialize(FIELDS, CONTEXT);
+        this.service.initialize(this.fields, CONTEXT);
       });
 
-      test('sortedConfiguration returns the draft columns ordered by position', function (assert) {
+      test('sortedConfiguration returns the draft columns ordered by position', async function (assert) {
         this.service.reorderColumns(['organization', 'title']);
 
         assert.deepEqual(keysOf(this.service.sortedConfiguration), [
@@ -119,7 +151,7 @@ module(
         ]);
       });
 
-      test('selectedColumns returns only the saved selected columns, in position order', function (assert) {
+      test('selectedColumns returns only the saved selected columns, in position order', async function (assert) {
         assert.deepEqual(keysOf(this.service.selectedColumns), [
           'title',
           'description',
@@ -127,7 +159,7 @@ module(
         ]);
       });
 
-      test('selectedColumns only follows the draft once it is saved', function (assert) {
+      test('selectedColumns only follows the draft once it is saved', async function (assert) {
         this.service.setSelectedColumns(['created']);
 
         assert.deepEqual(draftSelection(this.service), [
@@ -141,7 +173,7 @@ module(
           'organization',
         ]);
 
-        this.service.saveConfiguration();
+        await this.service.saveConfiguration();
 
         assert.deepEqual(keysOf(this.service.selectedColumns), [
           'title',
@@ -150,7 +182,7 @@ module(
         ]);
       });
 
-      test('selectedColumns only follows a reorder once it is saved', function (assert) {
+      test('selectedColumns only follows a reorder once it is saved', async function (assert) {
         this.service.reorderColumns(['organization', 'title']);
 
         assert.deepEqual(keysOf(this.service.selectedColumns), [
@@ -159,7 +191,7 @@ module(
           'organization',
         ]);
 
-        this.service.saveConfiguration();
+        await this.service.saveConfiguration();
 
         assert.deepEqual(keysOf(this.service.selectedColumns), [
           'organization',
@@ -168,17 +200,17 @@ module(
         ]);
       });
 
-      test('isSelected reports the saved selection, not the draft', function (assert) {
+      test('isSelected reports the saved selection, not the draft', async function (assert) {
         this.service.deselectColumn('organization');
 
         assert.true(this.service.isSelected('organization'));
 
-        this.service.saveConfiguration();
+        await this.service.saveConfiguration();
 
         assert.false(this.service.isSelected('organization'));
       });
 
-      test('areAllColumnsSelected is true only when every draft column is selected', function (assert) {
+      test('areAllColumnsSelected is true only when every draft column is selected', async function (assert) {
         assert.false(this.service.areAllColumnsSelected);
 
         this.service.selectAllColumns();
@@ -189,10 +221,10 @@ module(
 
     module('columns', function (hooks) {
       hooks.beforeEach(function () {
-        this.service.initialize(FIELDS, CONTEXT);
+        this.service.initialize(this.fields, CONTEXT);
       });
 
-      test('maps the saved keys back onto the field definitions, excluding attached fields', function (assert) {
+      test('maps the saved keys back onto the field definitions, excluding attached fields', async function (assert) {
         const columns = this.service.columns;
 
         assert.deepEqual(keysOf(columns), ['title', 'organization']);
@@ -200,13 +232,13 @@ module(
         assert.strictEqual(columns[1].label, 'Opgeladen door');
       });
 
-      test('exposes saved attached fields on their host column, and omits unselected ones', function (assert) {
+      test('exposes saved attached fields on their host column, and omits unselected ones', async function (assert) {
         assert.deepEqual(this.service.columns[0].attachedFields, {
           description: true,
         });
 
         this.service.setSelectedColumns(['organization', 'blueprint']);
-        this.service.saveConfiguration();
+        await this.service.saveConfiguration();
 
         assert.deepEqual(this.service.columns[0].attachedFields, {
           description: true,
@@ -214,7 +246,7 @@ module(
         });
       });
 
-      test('ignores an unsaved draft', function (assert) {
+      test('ignores an unsaved draft', async function (assert) {
         this.service.setSelectedColumns(['created']);
 
         assert.deepEqual(keysOf(this.service.columns), [
@@ -226,16 +258,16 @@ module(
 
     module('selection mutations', function (hooks) {
       hooks.beforeEach(function () {
-        this.service.initialize(FIELDS, CONTEXT);
+        this.service.initialize(this.fields, CONTEXT);
       });
 
-      test('selectAllColumns selects every column in the draft', function (assert) {
+      test('selectAllColumns selects every column in the draft', async function (assert) {
         this.service.selectAllColumns();
 
-        assert.deepEqual(draftSelection(this.service), keysOf(FIELDS));
+        assert.deepEqual(draftSelection(this.service), keysOf(this.fields));
       });
 
-      test('deselectAllColumns keeps the fixed columns selected in the draft', function (assert) {
+      test('deselectAllColumns keeps the fixed columns selected in the draft', async function (assert) {
         this.service.deselectAllColumns();
 
         assert.deepEqual(draftSelection(this.service), [
@@ -244,10 +276,10 @@ module(
         ]);
       });
 
-      test('toggleAllColumns flips between selecting and deselecting everything', function (assert) {
+      test('toggleAllColumns flips between selecting and deselecting everything', async function (assert) {
         this.service.toggleAllColumns();
 
-        assert.deepEqual(draftSelection(this.service), keysOf(FIELDS));
+        assert.deepEqual(draftSelection(this.service), keysOf(this.fields));
 
         this.service.toggleAllColumns();
 
@@ -257,7 +289,7 @@ module(
         ]);
       });
 
-      test('setSelectedColumns selects exactly the given keys plus the fixed ones', function (assert) {
+      test('setSelectedColumns selects exactly the given keys plus the fixed ones', async function (assert) {
         this.service.setSelectedColumns(['created']);
 
         assert.deepEqual(draftSelection(this.service), [
@@ -267,7 +299,7 @@ module(
         ]);
       });
 
-      test('deselectColumn deselects the given key but ignores a fixed column', function (assert) {
+      test('deselectColumn deselects the given key but ignores a fixed column', async function (assert) {
         this.service.deselectColumn('organization');
 
         assert.false(draftSelection(this.service).includes('organization'));
@@ -280,10 +312,10 @@ module(
 
     module('reorderColumns', function (hooks) {
       hooks.beforeEach(function () {
-        this.service.initialize(FIELDS, CONTEXT);
+        this.service.initialize(this.fields, CONTEXT);
       });
 
-      test('reassigns the existing positions to the given key order', function (assert) {
+      test('reassigns the existing positions to the given key order', async function (assert) {
         this.service.reorderColumns(['organization', 'title']);
 
         const positions = Object.fromEntries(
@@ -297,7 +329,7 @@ module(
         assert.strictEqual(positions.title, 3);
       });
 
-      test('leaves columns outside the given keys untouched', function (assert) {
+      test('leaves columns outside the given keys untouched', async function (assert) {
         this.service.reorderColumns(['organization', 'title']);
 
         const positions = Object.fromEntries(
@@ -315,31 +347,56 @@ module(
 
     module('persistence', function (hooks) {
       hooks.beforeEach(function () {
-        this.service.initialize(FIELDS, CONTEXT);
+        this.service.initialize(this.fields, CONTEXT);
       });
 
-      test('saveConfiguration writes sequential positions to a context-scoped storage key', function (assert) {
+      function tableColumnsByKey(fields) {
+        return Object.fromEntries(
+          fields.map((field) => [field.key, field.tableColumn]),
+        );
+      }
+
+      test('writes sequential positions and the selection to the records', async function (assert) {
         this.service.reorderColumns(['organization', 'title']);
-        this.service.saveConfiguration();
+        await this.service.saveConfiguration();
 
-        const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY));
+        const records = tableColumnsByKey(this.fields);
 
-        assert.deepEqual(keysOf(stored), [
-          'organization',
-          'description',
-          'blueprint',
-          'title',
-          'created',
-        ]);
         assert.deepEqual(
-          stored.map((column) => column.position),
-          [0, 1, 2, 3, 4],
+          keysOf(this.service.savedConfiguration),
+          ['organization', 'description', 'blueprint', 'title', 'created'],
+          'the draft is renumbered before it is written',
+        );
+        assert.strictEqual(records.organization.order, 0);
+        assert.strictEqual(records.title.order, 3);
+        assert.true(records.organization.isVisible);
+        assert.strictEqual(
+          records.created.isVisible,
+          null,
+          'an unchanged column keeps its empty override',
         );
       });
 
-      test('saveConfiguration promotes the draft to the saved configuration', function (assert) {
+      test('only saves the records that actually changed', async function (assert) {
         this.service.deselectColumn('organization');
-        this.service.saveConfiguration();
+        await this.service.saveConfiguration();
+
+        const records = tableColumnsByKey(this.fields);
+
+        assert.strictEqual(records.organization.saveCount, 1);
+
+        await this.service.saveConfiguration();
+
+        assert.strictEqual(
+          records.organization.saveCount,
+          1,
+          'a second save with an unchanged draft writes nothing',
+        );
+      });
+
+      test('saveConfiguration promotes the draft to the saved configuration', async function (assert) {
+        this.service.deselectColumn('organization');
+        await this.service.saveConfiguration();
 
         assert.deepEqual(
           this.service.savedConfiguration,
@@ -351,9 +408,9 @@ module(
         ]);
       });
 
-      test('revertConfiguration restores the draft to the last saved configuration', function (assert) {
+      test('revertConfiguration restores the draft to the last saved configuration', async function (assert) {
         this.service.deselectColumn('organization');
-        this.service.saveConfiguration();
+        await this.service.saveConfiguration();
         this.service.selectAllColumns();
         this.service.revertConfiguration();
 
@@ -367,9 +424,9 @@ module(
         ]);
       });
 
-      test('resetConfiguration restores the default draft, ignoring localStorage', function (assert) {
+      test('resetConfiguration restores the default draft', async function (assert) {
         this.service.deselectColumn('organization');
-        this.service.saveConfiguration();
+        await this.service.saveConfiguration();
         this.service.resetConfiguration();
 
         assert.deepEqual(
@@ -379,39 +436,65 @@ module(
         assert.true(draftSelection(this.service).includes('organization'));
       });
 
-      test('resetConfiguration leaves the saved configuration untouched until saved', function (assert) {
+      test('resetConfiguration leaves the saved configuration untouched until saved', async function (assert) {
         this.service.deselectColumn('organization');
-        this.service.saveConfiguration();
+        await this.service.saveConfiguration();
         this.service.resetConfiguration();
 
         assert.false(this.service.isSelected('organization'));
 
-        this.service.saveConfiguration();
+        await this.service.saveConfiguration();
 
         assert.true(this.service.isSelected('organization'));
       });
 
-      test('falls back to the default configuration when the stored value is unusable', function (assert) {
-        window.localStorage.setItem(STORAGE_KEY, 'not-json');
-        this.service.initialize(FIELDS, 'other');
-        this.service.initialize(FIELDS, CONTEXT);
+      test('saving a draft that matches the defaults clears the overrides', async function (assert) {
+        this.service.deselectColumn('organization');
+        this.service.reorderColumns(['created', 'title']);
+        await this.service.saveConfiguration();
+
+        const records = tableColumnsByKey(this.fields);
+
+        assert.strictEqual(records.title.order, 4);
+        assert.false(records.organization.isVisible);
+
+        this.service.resetConfiguration();
+        await this.service.saveConfiguration();
 
         assert.deepEqual(
-          this.service.configuration,
-          this.service.defaultConfiguration,
+          Object.values(records).map((record) => record.order),
+          [null, null, null, null, null],
+          'restoring deletes the order override rather than rewriting it',
         );
-
-        window.localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({ title: true }),
-        );
-        this.service.initialize(FIELDS, 'other');
-        this.service.initialize(FIELDS, CONTEXT);
-
         assert.deepEqual(
-          this.service.configuration,
-          this.service.defaultConfiguration,
+          Object.values(records).map((record) => record.isVisible),
+          [null, null, null, null, null],
         );
+      });
+
+      test('reads the stored order and visibility back from the records', async function (assert) {
+        this.service.initialize(
+          buildFields({
+            created: { isVisible: true },
+            organization: { isVisible: false },
+          }),
+          'another-context',
+        );
+
+        assert.deepEqual(keysOf(this.service.selectedColumns), [
+          'title',
+          'description',
+          'created',
+        ]);
+      });
+
+      test('a fixed column stays selected even when hidden in the stored state', async function (assert) {
+        this.service.initialize(
+          buildFields({ title: { isVisible: false } }),
+          'another-context',
+        );
+
+        assert.true(this.service.isSelected('title'));
       });
     });
   },

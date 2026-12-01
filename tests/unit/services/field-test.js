@@ -1,9 +1,7 @@
 import { module, test } from 'qunit';
 import { setupTest } from 'frontend-openproceshuis/tests/helpers';
 
-import FieldService, {
-  isAttachedField,
-} from 'frontend-openproceshuis/services/field';
+import { isAttachedField } from 'frontend-openproceshuis/services/field';
 
 const FIELDS = [
   {
@@ -38,18 +36,12 @@ const FIELDS = [
   { key: 'elsewhere', context: 'other-context', label: 'Elders', order: 1 },
 ];
 
-class StubFieldService extends FieldService {
-  get availableFields() {
-    return FIELDS;
-  }
-}
-
 module('AI generated | Unit | Service | field', function (hooks) {
   setupTest(hooks);
 
   hooks.beforeEach(function () {
-    this.owner.register('service:field', StubFieldService);
     this.service = this.owner.lookup('service:field');
+    this.service.availableFields = FIELDS;
   });
 
   module('isAttachedField', function () {
