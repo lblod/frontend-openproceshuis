@@ -1,11 +1,17 @@
 import Service from '@ember/service';
 
 import { action } from '@ember/object';
+import { task } from 'ember-concurrency';
 import { tracked } from '@glimmer/tracking';
 
 import { isAttachedField } from 'frontend-openproceshuis/services/field';
 
-const STORAGE_KEY = 'COLUMN_CONFIGURATION';
+function byDefaultOrder(a, b) {
+  return (
+    (a.defaultOrder ?? Number.MAX_SAFE_INTEGER) -
+    (b.defaultOrder ?? Number.MAX_SAFE_INTEGER)
+  );
+}
 
 export default class ColumnConfigurationService extends Service {
   @tracked configuration = [];
@@ -25,22 +31,30 @@ export default class ColumnConfigurationService extends Service {
       return;
     }
 
-    this.savedConfiguration =
-      this.loadConfiguration() ?? this.defaultConfiguration;
+    this.savedConfiguration = this.storedConfiguration;
     this.configuration = this.savedConfiguration;
-  }
-
-  get storageKey() {
-    return `${STORAGE_KEY}_${this.context}`;
   }
 
   @action
   revertConfiguration() {
-    this.configuration = this.loadConfiguration() ?? this.defaultConfiguration;
+    this.configuration = this.savedConfiguration;
+  }
+
+  get storedConfiguration() {
+    return this.fields.map((field, index) => {
+      return {
+        key: field.key,
+        isFixed: Boolean(field.isFixed),
+        isSelected: Boolean(
+          field.isFixed || (field.isVisible ?? field.isDefault),
+        ),
+        position: index,
+      };
+    });
   }
 
   get defaultConfiguration() {
-    return this.fields.map((field, index) => {
+    return [...this.fields].sort(byDefaultOrder).map((field, index) => {
       return {
         key: field.key,
         isFixed: Boolean(field.isFixed),
@@ -57,6 +71,20 @@ export default class ColumnConfigurationService extends Service {
 
   get sortedConfiguration() {
     return [...this.configuration].sort((a, b) => a.position - b.position);
+  }
+
+  get isDefaultConfiguration() {
+    const draft = this.sortedConfiguration;
+    const defaults = this.defaultConfiguration;
+
+    return (
+      draft.length === defaults.length &&
+      draft.every(
+        (column, index) =>
+          column.key === defaults[index].key &&
+          column.isSelected === defaults[index].isSelected,
+      )
+    );
   }
 
   get selectedColumns() {
@@ -164,52 +192,55 @@ export default class ColumnConfigurationService extends Service {
     });
   }
 
-  loadConfiguration() {
-    let storedConfiguration;
-
-    try {
-      storedConfiguration = JSON.parse(localStorage.getItem(this.storageKey));
-    } catch {
-      return null;
-    }
-
-    if (!Array.isArray(storedConfiguration)) {
-      return null;
-    }
-
-    const storedColumns = new Map(
-      storedConfiguration.map((column) => [column.key, column]),
-    );
-
-    const configuration = this.defaultConfiguration.map((column, index) => {
-      const storedColumn = storedColumns.get(column.key);
-
-      if (!storedColumn) {
-        return { ...column, position: this.fields.length + index };
-      }
-
-      return {
-        ...column,
-        isSelected: column.isFixed || Boolean(storedColumn.isSelected),
-        position: storedColumn.position ?? this.fields.length + index,
-      };
-    });
-
-    return configuration
-      .sort((a, b) => a.position - b.position)
-      .map((column, index) => {
-        return { ...column, position: index };
-      });
+  tableColumnFor(key) {
+    return this.fields.find((field) => field.key === key)?.tableColumn;
   }
 
-  @action
-  saveConfiguration() {
-    this.configuration = this.sortedConfiguration.map((column, index) => {
+  saveConfigurationTask = task({ drop: true }, async () => {
+    const configuration = this.sortedConfiguration.map((column, index) => {
       return { ...column, position: index };
     });
 
-    localStorage.setItem(this.storageKey, JSON.stringify(this.configuration));
+    const isRestoredToDefaults = this.isDefaultConfiguration;
 
-    this.savedConfiguration = this.configuration;
-  }
+    const savedColumns = new Map(
+      this.savedConfiguration.map((column) => [column.key, column]),
+    );
+
+    const tableColumns = configuration
+      .map((column) => {
+        const tableColumn = this.tableColumnFor(column.key);
+
+        if (!tableColumn) {
+          return null;
+        }
+
+        if (isRestoredToDefaults) {
+          tableColumn.resetToDefaults();
+
+          return tableColumn;
+        }
+
+        const savedColumn = savedColumns.get(column.key);
+
+        if (
+          savedColumn &&
+          savedColumn.position === column.position &&
+          savedColumn.isSelected === column.isSelected
+        ) {
+          return null;
+        }
+
+        tableColumn.order = column.position;
+        tableColumn.isVisible = column.isSelected;
+
+        return tableColumn;
+      })
+      .filter((tableColumn) => tableColumn?.hasDirtyAttributes);
+
+    await Promise.all(tableColumns.map((tableColumn) => tableColumn.save()));
+
+    this.configuration = configuration;
+    this.savedConfiguration = configuration;
+  });
 }

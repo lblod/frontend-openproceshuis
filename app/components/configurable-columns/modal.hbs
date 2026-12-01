@@ -25,9 +25,14 @@
     <div class="au-u-flex au-u-flex--end">
       <AuButton
         @skin="naked"
+        @disabled={{this.saveConfigurationTask.isRunning}}
         {{on "click" this.cancelConfiguration}}
       >Annuleren</AuButton>
-      <AuButton {{on "click" this.saveConfiguration}}>Bewaren</AuButton>
+      <AuButton
+        @loading={{this.saveConfigurationTask.isRunning}}
+        @loadingMessage="Aan het bewaren"
+        {{on "click" (perform this.saveConfigurationTask)}}
+      >Bewaren</AuButton>
     </div>
   </:footer>
 </AuModal>

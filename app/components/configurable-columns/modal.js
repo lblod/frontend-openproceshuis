@@ -2,6 +2,7 @@ import Component from '@glimmer/component';
 
 import { action } from '@ember/object';
 import { service } from '@ember/service';
+import { task } from 'ember-concurrency';
 
 export default class ConfigurableColumnsModal extends Component {
   @service('column-configuration') columnConfigurationService;
@@ -13,10 +14,9 @@ export default class ConfigurableColumnsModal extends Component {
     this.args.closeModal?.();
   }
 
-  @action
-  saveConfiguration() {
+  saveConfigurationTask = task({ drop: true }, async () => {
     try {
-      this.columnConfigurationService.saveConfiguration();
+      await this.columnConfigurationService.saveConfigurationTask.perform();
       this.args.closeModal?.();
     } catch {
       this.toaster.error(
@@ -27,5 +27,5 @@ export default class ConfigurableColumnsModal extends Component {
         },
       );
     }
-  }
+  });
 }

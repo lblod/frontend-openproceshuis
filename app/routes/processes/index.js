@@ -1,4 +1,5 @@
 import Route from '@ember/routing/route';
+
 import { task } from 'ember-concurrency';
 import { service } from '@ember/service';
 import ENV from 'frontend-openproceshuis/config/environment';
@@ -30,8 +31,17 @@ export default class ProcessesIndexRoute extends Route {
     );
   }
 
-  beforeModel(transition) {
-    this.session.requireAuthentication(transition, 'auth.login');
+  async beforeModel(transition) {
+    const isAuthenticated = this.session.requireAuthentication(
+      transition,
+      'auth.login',
+    );
+
+    if (!isAuthenticated) {
+      return;
+    }
+
+    await this.fieldService.loadFieldsTask.perform('processes');
   }
 
   async model(params) {
