@@ -14,7 +14,7 @@
         {{#each this.columns key="key" as |column|}}
           {{#if column.isSortable}}
             <AuDataTableThSortable
-              @field={{or column.resourcesSortPath column.key}}
+              @field={{or column.resourcesPath column.key}}
               @label={{column.label}}
               @currentSorting={{this.sort}}
             />

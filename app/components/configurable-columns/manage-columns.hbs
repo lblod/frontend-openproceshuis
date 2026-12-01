@@ -26,7 +26,7 @@
     class="au-u-flex au-u-flex--vertical-center au-u-flex--spaced-tiny au-u-padding-tiny au-u-padding-left au-u-margin-bottom-tiny au-u-background-gray-200 cc-draggable-field-container"
   >
     <p>{{field.label}}</p>
-    {{#if field.hintText}}
+    {{#if field.helpText}}
       <AuTooltip @placement="right" as |tooltip|>
         <AuButton
           @icon="circle-info"
@@ -36,7 +36,7 @@
           {{tooltip.target}}
         />
         <tooltip.Content>
-          <p>{{field.hintText}}</p>
+          <p>{{field.helpText}}</p>
         </tooltip.Content>
       </AuTooltip>
     {{/if}}
@@ -59,7 +59,7 @@
       <div class="au-u-flex au-u-flex--vertical-center au-u-flex--spaced-tiny">
         <AuIcon @icon="drag" @size="large" />
         <p>{{column.label}}</p>
-        {{#if column.hintText}}
+        {{#if column.helpText}}
           <AuTooltip @placement="right" as |tooltip|>
             <AuButton
               @icon="circle-info"
@@ -69,7 +69,7 @@
               {{tooltip.target}}
             />
             <tooltip.Content>
-              <p>{{column.hintText}}</p>
+              <p>{{column.helpText}}</p>
             </tooltip.Content>
           </AuTooltip>
         {{/if}}
