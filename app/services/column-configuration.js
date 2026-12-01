@@ -115,13 +115,6 @@ export default class ColumnConfigurationService extends Service {
       });
   }
 
-  isSelected(key) {
-    return (
-      this.savedConfiguration.find((column) => column.key === key)
-        ?.isSelected ?? false
-    );
-  }
-
   get areAllColumnsSelected() {
     return (
       this.configuration.length > 0 &&

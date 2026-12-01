@@ -14,13 +14,11 @@ export default class ConfigurableColumnsManageColumns extends Component {
 
   @cached
   get selectedColumns() {
+    const dynamicFields = this.fieldService.dynamicFieldsFor(this.args.context);
+
     return this.columnConfigurationService.sortedConfiguration
       .filter((column) => column.isSelected)
-      .map((column) =>
-        this.fieldService
-          .dynamicFieldsFor(this.args.context)
-          .find((field) => field.key === column.key),
-      )
+      .map((column) => dynamicFields.find((field) => field.key === column.key))
       .filter(Boolean);
   }
 

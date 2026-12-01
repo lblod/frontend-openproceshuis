@@ -40,20 +40,7 @@
               @value={{field.key}}
               @disabled={{field.isFixed}}
             >{{field.label}}</Group.Checkbox>
-            {{#if field.helpText}}
-              <AuTooltip @placement="right" as |tooltip|>
-                <AuButton
-                  @icon="circle-info"
-                  @hideText={{true}}
-                  @skin="link"
-                  class="color--gray"
-                  {{tooltip.target}}
-                />
-                <tooltip.Content>
-                  <p>{{field.helpText}}</p>
-                </tooltip.Content>
-              </AuTooltip>
-            {{/if}}
+            <ConfigurableColumns::HelpTooltip @text={{field.helpText}} />
           </div>
         {{/each}}
       </AuCheckboxGroup>

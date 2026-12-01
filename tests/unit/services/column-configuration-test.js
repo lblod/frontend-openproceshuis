@@ -66,6 +66,10 @@ function draftSelection(service) {
   );
 }
 
+function savedSelection(service) {
+  return keysOf(service.selectedColumns);
+}
+
 module(
   'AI generated | Unit | Service | column-configuration',
   function (hooks) {
@@ -110,7 +114,7 @@ module(
         await this.service.saveConfiguration();
         this.service.initialize(this.fields, CONTEXT);
 
-        assert.false(this.service.isSelected('organization'));
+        assert.false(savedSelection(this.service).includes('organization'));
       });
 
       test('discards an unsaved draft when re-initialized with the same context', async function (assert) {
@@ -118,7 +122,7 @@ module(
         this.service.deselectColumn('organization');
         this.service.initialize(this.fields, CONTEXT);
 
-        assert.true(this.service.isSelected('organization'));
+        assert.true(savedSelection(this.service).includes('organization'));
       });
 
       test('rebuilds the configuration when initialized with a different context', async function (assert) {
@@ -128,7 +132,7 @@ module(
 
         assert.strictEqual(this.service.context, 'another-context');
         assert.true(
-          this.service.isSelected('organization'),
+          savedSelection(this.service).includes('organization'),
           'the unsaved draft from the previous context is gone',
         );
       });
@@ -200,14 +204,14 @@ module(
         ]);
       });
 
-      test('isSelected reports the saved selection, not the draft', async function (assert) {
+      test('selectedColumns reports the saved selection, not the draft', async function (assert) {
         this.service.deselectColumn('organization');
 
-        assert.true(this.service.isSelected('organization'));
+        assert.true(savedSelection(this.service).includes('organization'));
 
         await this.service.saveConfiguration();
 
-        assert.false(this.service.isSelected('organization'));
+        assert.false(savedSelection(this.service).includes('organization'));
       });
 
       test('areAllColumnsSelected is true only when every draft column is selected', async function (assert) {
@@ -441,11 +445,11 @@ module(
         await this.service.saveConfiguration();
         this.service.resetConfiguration();
 
-        assert.false(this.service.isSelected('organization'));
+        assert.false(savedSelection(this.service).includes('organization'));
 
         await this.service.saveConfiguration();
 
-        assert.true(this.service.isSelected('organization'));
+        assert.true(savedSelection(this.service).includes('organization'));
       });
 
       test('saving a draft that matches the defaults clears the overrides', async function (assert) {
@@ -494,7 +498,7 @@ module(
           'another-context',
         );
 
-        assert.true(this.service.isSelected('title'));
+        assert.true(savedSelection(this.service).includes('title'));
       });
     });
   },

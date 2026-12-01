@@ -26,20 +26,7 @@
     class="au-u-flex au-u-flex--vertical-center au-u-flex--spaced-tiny au-u-padding-tiny au-u-padding-left au-u-margin-bottom-tiny au-u-background-gray-200 cc-draggable-field-container"
   >
     <p>{{field.label}}</p>
-    {{#if field.helpText}}
-      <AuTooltip @placement="right" as |tooltip|>
-        <AuButton
-          @icon="circle-info"
-          @hideText={{true}}
-          @skin="link"
-          class="color--gray"
-          {{tooltip.target}}
-        />
-        <tooltip.Content>
-          <p>{{field.helpText}}</p>
-        </tooltip.Content>
-      </AuTooltip>
-    {{/if}}
+    <ConfigurableColumns::HelpTooltip @text={{field.helpText}} />
   </div>
 {{/each}}
 <AuHeading
@@ -59,20 +46,7 @@
       <div class="au-u-flex au-u-flex--vertical-center au-u-flex--spaced-tiny">
         <AuIcon @icon="drag" @size="large" />
         <p>{{column.label}}</p>
-        {{#if column.helpText}}
-          <AuTooltip @placement="right" as |tooltip|>
-            <AuButton
-              @icon="circle-info"
-              @hideText={{true}}
-              @skin="link"
-              class="color--gray"
-              {{tooltip.target}}
-            />
-            <tooltip.Content>
-              <p>{{column.helpText}}</p>
-            </tooltip.Content>
-          </AuTooltip>
-        {{/if}}
+        <ConfigurableColumns::HelpTooltip @text={{column.helpText}} />
       </div>
       <AuButton
         @icon="cross"

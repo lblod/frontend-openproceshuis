@@ -22,7 +22,7 @@ export default class ConfigurableColumnsSelectColumns extends Component {
     }
 
     return this.availableFields.filter((field) => {
-      return field.label.toLowerCase().includes(query);
+      return field.label?.toLowerCase().includes(query) ?? false;
     });
   }
 
@@ -30,11 +30,13 @@ export default class ConfigurableColumnsSelectColumns extends Component {
     const fieldsByCategory = new Map();
 
     for (const field of this.matchingFields) {
-      if (!fieldsByCategory.has(field.category)) {
-        fieldsByCategory.set(field.category, []);
+      const category = field.category ?? '';
+
+      if (!fieldsByCategory.has(category)) {
+        fieldsByCategory.set(category, []);
       }
 
-      fieldsByCategory.get(field.category).push(field);
+      fieldsByCategory.get(category).push(field);
     }
 
     return Array.from(fieldsByCategory, ([label, fields]) => {
