@@ -4,6 +4,8 @@ import { task } from 'ember-concurrency';
 import { service } from '@ember/service';
 import ENV from 'frontend-openproceshuis/config/environment';
 
+import { FIELD_CONTEXT } from '../../utils/well-known-uris';
+
 export default class ProcessesIndexRoute extends Route {
   @service session;
   @service store;
@@ -26,8 +28,8 @@ export default class ProcessesIndexRoute extends Route {
     super.setupController(controller, model, transition);
 
     this.columnConfigurationService.initialize(
-      this.fieldService.availableFieldsFor('processes'),
-      'processes',
+      this.fieldService.availableFieldsFor(FIELD_CONTEXT.processes),
+      FIELD_CONTEXT.processes,
     );
   }
 
@@ -41,7 +43,7 @@ export default class ProcessesIndexRoute extends Route {
       return;
     }
 
-    await this.fieldService.loadFieldsTask.perform('processes');
+    await this.fieldService.loadFieldsTask.perform(FIELD_CONTEXT.processes);
   }
 
   async model(params) {

@@ -46,7 +46,7 @@
 
 {{#if this.isConfigureColumnsOpen}}
   <ConfigurableColumns::Modal
-    @context="processes"
+    @context={{this.fieldContext}}
     @isModalOpen={{this.isConfigureColumnsOpen}}
     @closeModal={{fn (mut this.isConfigureColumnsOpen) false}}
   />
