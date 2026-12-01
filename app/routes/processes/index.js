@@ -28,8 +28,8 @@ export default class ProcessesIndexRoute extends Route {
     super.setupController(controller, model, transition);
 
     this.columnConfigurationService.initialize(
-      this.fieldService.availableFieldsFor(FIELD_CONTEXT.processes),
-      FIELD_CONTEXT.processes,
+      this.fieldService.availableFieldsFor(FIELD_CONTEXT.PROCESSES_TABLE),
+      FIELD_CONTEXT.PROCESSES_TABLE,
     );
   }
 
@@ -43,7 +43,7 @@ export default class ProcessesIndexRoute extends Route {
       return;
     }
 
-    await this.fieldService.loadFields(FIELD_CONTEXT.processes);
+    await this.fieldService.loadFields(FIELD_CONTEXT.PROCESSES_TABLE);
   }
 
   async model(params) {

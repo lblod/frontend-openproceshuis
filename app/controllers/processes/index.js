@@ -48,7 +48,7 @@ export default class ProcessesIndexController extends Controller {
   @tracked isConfigureColumnsOpen = false;
 
   get fieldContext() {
-    return FIELD_CONTEXT.processes;
+    return FIELD_CONTEXT.PROCESSES_TABLE;
   }
 
   get columns() {
