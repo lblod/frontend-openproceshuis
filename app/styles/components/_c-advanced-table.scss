@@ -1,5 +1,9 @@
 .au-c-advanced-table {
   display: contents;
+
+  .au-c-data-table__table tbody th .au-c-link {
+    white-space: normal;
+  }
 }
 
 .au-c-advanced-table--sticky-first-column {
@@ -13,6 +17,7 @@
     left: 0;
     z-index: 2;
     background-color: inherit;
+    min-width: 40rem;
 
     /* Border of the first sticky column */
     box-shadow: inset -0.3rem 0 0 0 var(--au-gray-300);
