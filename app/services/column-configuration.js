@@ -1,7 +1,6 @@
 import Service from '@ember/service';
 
 import { action } from '@ember/object';
-import { task } from 'ember-concurrency';
 import { tracked } from '@glimmer/tracking';
 
 import { isAttachedField } from 'frontend-openproceshuis/services/field';
@@ -196,7 +195,7 @@ export default class ColumnConfigurationService extends Service {
     return this.fields.find((field) => field.key === key)?.tableColumn;
   }
 
-  saveConfigurationTask = task({ drop: true }, async () => {
+  async saveConfiguration() {
     const configuration = this.sortedConfiguration.map((column, index) => {
       return { ...column, position: index };
     });
@@ -242,5 +241,5 @@ export default class ColumnConfigurationService extends Service {
 
     this.configuration = configuration;
     this.savedConfiguration = configuration;
-  });
+  }
 }

@@ -1,7 +1,6 @@
 import Service, { service } from '@ember/service';
 
 import { tracked } from '@glimmer/tracking';
-import { task } from 'ember-concurrency';
 
 export function isAttachedField(field) {
   return Boolean(field.tooltipFor || field.iconFor);
@@ -14,7 +13,7 @@ export default class FieldService extends Service {
 
   loadedContext = null;
 
-  loadFieldsTask = task({ drop: true }, async (context) => {
+  async loadFields(context) {
     if (this.loadedContext === context) {
       return this.availableFields;
     }
@@ -31,7 +30,7 @@ export default class FieldService extends Service {
     this.loadedContext = context;
 
     return this.availableFields;
-  });
+  }
 
   async toField(tableColumn) {
     const [field, tooltipFor, iconFor] = await Promise.all([

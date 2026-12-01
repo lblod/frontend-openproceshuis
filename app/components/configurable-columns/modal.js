@@ -16,7 +16,7 @@ export default class ConfigurableColumnsModal extends Component {
 
   saveConfigurationTask = task({ drop: true }, async () => {
     try {
-      await this.columnConfigurationService.saveConfigurationTask.perform();
+      await this.columnConfigurationService.saveConfiguration();
       this.args.closeModal?.();
     } catch {
       this.toaster.error(

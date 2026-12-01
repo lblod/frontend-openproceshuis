@@ -43,7 +43,7 @@ export default class ProcessesIndexRoute extends Route {
       return;
     }
 
-    await this.fieldService.loadFieldsTask.perform(FIELD_CONTEXT.processes);
+    await this.fieldService.loadFields(FIELD_CONTEXT.processes);
   }
 
   async model(params) {
