@@ -365,6 +365,13 @@ module(
         assert.true(this.service.isConfigurationChanged);
       });
 
+      test('unpinColumn moves the column back to the dynamic ones, still selected', async function (assert) {
+        this.service.unpinColumn('title');
+
+        assert.false(this.service.isColumnFixed('title'));
+        assert.true(draftSelection(this.service).includes('title'));
+      });
+
       test('restoring the defaults unpins the column again', async function (assert) {
         this.service.pinColumn('organization');
         await this.service.saveConfiguration();

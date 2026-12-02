@@ -33,13 +33,19 @@
             <ConfigurableColumns::HelpTooltip @text={{column.helpText}} />
           </div>
           {{#unless column.isAttached}}
-            <AuButton
-              @icon="cross"
-              @hideText={{true}}
-              @skin="link"
-              class="color--gray"
-              {{on "click" (fn this.removeColumn column.key)}}
-            >Kolom verwijderen</AuButton>
+            <AuTooltip @placement="top" as |tooltip|>
+              <AuButton
+                @icon="table-row-start-add"
+                @hideText={{true}}
+                @skin="link"
+                class="color--gray"
+                {{on "click" (fn this.unpinColumn column.key)}}
+                {{tooltip.target}}
+              >Kolom losmaken</AuButton>
+              <tooltip.Content>
+                <p>Verplaats deze kolom naar de meescrollende kolommen.</p>
+              </tooltip.Content>
+            </AuTooltip>
           {{/unless}}
         </div>
       {{else}}
@@ -86,13 +92,19 @@
                     <p>Zet deze kolom vast vooraan de tabel.</p>
                   </tooltip.Content>
                 </AuTooltip>
-                <AuButton
-                  @icon="cross"
-                  @hideText={{true}}
-                  @skin="link"
-                  class="color--gray"
-                  {{on "click" (fn this.removeColumn column.key)}}
-                >Kolom verwijderen</AuButton>
+                <AuTooltip @placement="top" as |tooltip|>
+                  <AuButton
+                    @icon="cross"
+                    @hideText={{true}}
+                    @skin="link"
+                    class="color--gray"
+                    {{on "click" (fn this.removeColumn column.key)}}
+                    {{tooltip.target}}
+                  >Kolom verwijderen</AuButton>
+                  <tooltip.Content>
+                    <p>Verwijder deze kolom uit de tabel.</p>
+                  </tooltip.Content>
+                </AuTooltip>
               </div>
             </div>
           </DragSortList>

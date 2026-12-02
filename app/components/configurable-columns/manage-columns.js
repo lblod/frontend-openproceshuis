@@ -84,6 +84,11 @@ export default class ConfigurableColumnsManageColumns extends Component {
   }
 
   @action
+  unpinColumn(key) {
+    this.columnConfigurationService.unpinColumn(key);
+  }
+
+  @action
   removeColumn(key) {
     this.columnConfigurationService.deselectColumn(key);
   }

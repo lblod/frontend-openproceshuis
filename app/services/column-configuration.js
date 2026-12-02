@@ -242,6 +242,17 @@ export default class ColumnConfigurationService extends Service {
   }
 
   @action
+  unpinColumn(key) {
+    this.configuration = this.configuration.map((column) => {
+      if (column.key !== key) {
+        return column;
+      }
+
+      return { ...column, isFixed: false };
+    });
+  }
+
+  @action
   pinColumn(key) {
     const ordered = this.sortedConfiguration;
     const target = ordered.find((column) => column.key === key);
