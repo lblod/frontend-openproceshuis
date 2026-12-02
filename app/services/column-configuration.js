@@ -268,6 +268,7 @@ export default class ColumnConfigurationService extends Service {
 
         if (isRestoredToDefaults) {
           tableColumn.resetToDefaults();
+          tableColumn.isFixed = column.isFixed;
 
           return tableColumn;
         }

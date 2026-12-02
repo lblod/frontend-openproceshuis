@@ -6,14 +6,16 @@ const CONTEXT = 'test-context';
 class FakeTableColumn {
   order = null;
   isVisible = null;
+  isFixed = false;
   saveCount = 0;
 
-  #persisted = { order: null, isVisible: null };
+  #persisted = { order: null, isVisible: null, isFixed: false };
 
   get hasDirtyAttributes() {
     return (
       this.order !== this.#persisted.order ||
-      this.isVisible !== this.#persisted.isVisible
+      this.isVisible !== this.#persisted.isVisible ||
+      this.isFixed !== this.#persisted.isFixed
     );
   }
 
@@ -24,7 +26,11 @@ class FakeTableColumn {
 
   async save() {
     this.saveCount += 1;
-    this.#persisted = { order: this.order, isVisible: this.isVisible };
+    this.#persisted = {
+      order: this.order,
+      isVisible: this.isVisible,
+      isFixed: this.isFixed,
+    };
   }
 }
 
@@ -540,6 +546,28 @@ module(
         assert.deepEqual(
           Object.values(records).map((record) => record.isVisible),
           [null, null, null, null, null],
+        );
+      });
+
+      test('restoring the defaults writes the fixed column back to the records', async function (assert) {
+        this.service.deselectColumn('organization');
+        await this.service.saveConfiguration();
+
+        const records = tableColumnsByKey(this.fields);
+
+        assert.false(
+          records.title.isFixed,
+          'an ordinary save leaves the flag alone',
+        );
+
+        this.service.resetConfiguration();
+        await this.service.saveConfiguration();
+
+        assert.true(records.title.isFixed);
+        assert.false(records.organization.isFixed);
+        assert.false(
+          records.description.isFixed,
+          'an attached field never becomes the fixed column',
         );
       });
 
