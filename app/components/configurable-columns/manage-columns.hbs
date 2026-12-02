@@ -20,9 +20,8 @@
 
   <div class="au-o-grid cc-manage-columns-grid">
     <div class="au-o-grid__item au-u-1-2">
-      <AuHeading @level="3" @skin="6">Vaste kolommen</AuHeading>
-      <p class="au-u-muted">Vaste kolommen kunnen niet aangepast worden.</p>
-      <p class="au-u-muted au-u-margin-bottom-tiny"></p>
+      <AuHeading @level="3" @skin="6" class="au-u-margin-bottom-tiny">Vaste
+        kolommen</AuHeading>
       {{#each this.fixedColumns as |column|}}
         <div
           class="au-u-flex au-u-flex--vertical-center au-u-flex--spaced-tiny au-u-padding-tiny au-u-padding-left au-u-margin-bottom-tiny au-u-background-gray-200 cc-draggable-field-container"
@@ -30,6 +29,9 @@
           <p>{{column.label}}</p>
           <ConfigurableColumns::HelpTooltip @text={{column.helpText}} />
         </div>
+      {{else}}
+        <p class="au-u-muted au-u-margin-bottom-tiny">Er zijn geen vaste
+          kolommen geselecteerd.</p>
       {{/each}}
     </div>
     <div class="au-o-grid__item au-u-1-2">
@@ -64,9 +66,12 @@
               >Kolom verwijderen</AuButton>
             </div>
           </DragSortList>
-        {{else}}
+        {{else if this.fixedColumns.length}}
           <p class="au-u-muted au-u-margin-bottom-tiny">Enkel de vaste kolommen
             worden getoond.</p>
+        {{else}}
+          <p class="au-u-muted au-u-margin-bottom-tiny">Er zijn geen
+            meescrollende kolommen geselecteerd.</p>
         {{/if}}
       </div>
     </div>
