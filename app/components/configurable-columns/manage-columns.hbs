@@ -23,12 +23,12 @@
       <AuHeading @level="3" @skin="6">Vaste kolommen</AuHeading>
       <p class="au-u-muted">Vaste kolommen kunnen niet aangepast worden.</p>
       <p class="au-u-muted au-u-margin-bottom-tiny"></p>
-      {{#each this.fixedFields as |field|}}
+      {{#each this.fixedColumns as |column|}}
         <div
           class="au-u-flex au-u-flex--vertical-center au-u-flex--spaced-tiny au-u-padding-tiny au-u-padding-left au-u-margin-bottom-tiny au-u-background-gray-200 cc-draggable-field-container"
         >
-          <p>{{field.label}}</p>
-          <ConfigurableColumns::HelpTooltip @text={{field.helpText}} />
+          <p>{{column.label}}</p>
+          <ConfigurableColumns::HelpTooltip @text={{column.helpText}} />
         </div>
       {{/each}}
     </div>

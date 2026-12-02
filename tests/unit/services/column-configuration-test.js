@@ -34,7 +34,6 @@ function buildFields(overrides = {}) {
     {
       key: 'description',
       label: 'Beschrijving',
-      isFixed: true,
       isDefault: true,
       tooltipFor: 'title',
     },
@@ -52,6 +51,22 @@ function buildFields(overrides = {}) {
       get isVisible() {
         return tableColumn.isVisible;
       },
+    };
+  });
+}
+
+function buildAttachedFields() {
+  return buildFields().map((field) => {
+    if (field.key !== 'created') {
+      return field;
+    }
+
+    return {
+      ...field,
+      key: 'organizationIcon',
+      label: 'Icoon opgeladen door',
+      isDefault: true,
+      iconFor: 'organization',
     };
   });
 }
@@ -87,7 +102,7 @@ module(
         assert.strictEqual(this.service.context, CONTEXT);
         assert.deepEqual(this.service.configuration, [
           { key: 'title', isFixed: true, isSelected: true, position: 0 },
-          { key: 'description', isFixed: true, isSelected: true, position: 1 },
+          { key: 'description', isFixed: false, isSelected: true, position: 1 },
           { key: 'blueprint', isFixed: false, isSelected: false, position: 2 },
           {
             key: 'organization',
@@ -166,11 +181,7 @@ module(
       test('selectedColumns only follows the draft once it is saved', async function (assert) {
         this.service.setSelectedColumns(['created']);
 
-        assert.deepEqual(draftSelection(this.service), [
-          'title',
-          'description',
-          'created',
-        ]);
+        assert.deepEqual(draftSelection(this.service), ['title', 'created']);
         assert.deepEqual(keysOf(this.service.selectedColumns), [
           'title',
           'description',
@@ -181,7 +192,6 @@ module(
 
         assert.deepEqual(keysOf(this.service.selectedColumns), [
           'title',
-          'description',
           'created',
         ]);
       });
@@ -241,7 +251,11 @@ module(
           description: true,
         });
 
-        this.service.setSelectedColumns(['organization', 'blueprint']);
+        this.service.setSelectedColumns([
+          'description',
+          'organization',
+          'blueprint',
+        ]);
         await this.service.saveConfiguration();
 
         assert.deepEqual(this.service.columns[0].attachedFields, {
@@ -274,10 +288,7 @@ module(
       test('deselectAllColumns keeps the fixed columns selected in the draft', async function (assert) {
         this.service.deselectAllColumns();
 
-        assert.deepEqual(draftSelection(this.service), [
-          'title',
-          'description',
-        ]);
+        assert.deepEqual(draftSelection(this.service), ['title']);
       });
 
       test('toggleAllColumns flips between selecting and deselecting everything', async function (assert) {
@@ -287,20 +298,13 @@ module(
 
         this.service.toggleAllColumns();
 
-        assert.deepEqual(draftSelection(this.service), [
-          'title',
-          'description',
-        ]);
+        assert.deepEqual(draftSelection(this.service), ['title']);
       });
 
       test('setSelectedColumns selects exactly the given keys plus the fixed ones', async function (assert) {
         this.service.setSelectedColumns(['created']);
 
-        assert.deepEqual(draftSelection(this.service), [
-          'title',
-          'description',
-          'created',
-        ]);
+        assert.deepEqual(draftSelection(this.service), ['title', 'created']);
       });
 
       test('deselectColumn deselects the given key but ignores a fixed column', async function (assert) {
@@ -311,6 +315,69 @@ module(
         this.service.deselectColumn('title');
 
         assert.true(draftSelection(this.service).includes('title'));
+      });
+    });
+
+    module('attached columns', function (hooks) {
+      hooks.beforeEach(function () {
+        this.fields = buildAttachedFields();
+        this.service.initialize(this.fields, CONTEXT);
+      });
+
+      test('an attached field is never a fixed column, even when it is flagged', async function (assert) {
+        const description = this.service.configuration.find(
+          (column) => column.key === 'description',
+        );
+
+        assert.false(description.isFixed);
+      });
+
+      test('deselecting a column also deselects the fields attached to it', async function (assert) {
+        assert.deepEqual(draftSelection(this.service), [
+          'title',
+          'description',
+          'organization',
+          'organizationIcon',
+        ]);
+
+        this.service.deselectColumn('organization');
+
+        assert.deepEqual(draftSelection(this.service), [
+          'title',
+          'description',
+        ]);
+      });
+
+      test('setSelectedColumns drops an attached field without its own column', async function (assert) {
+        this.service.setSelectedColumns(['organizationIcon']);
+
+        assert.deepEqual(draftSelection(this.service), ['title']);
+      });
+
+      test('deselectAllColumns drops the attached fields of the fixed columns too', async function (assert) {
+        this.service.deselectAllColumns();
+
+        assert.deepEqual(draftSelection(this.service), ['title']);
+      });
+
+      test('isColumnSelectable follows the column an attached field belongs to', async function (assert) {
+        const fieldFor = (key) =>
+          this.fields.find((field) => field.key === key);
+
+        assert.false(
+          this.service.isColumnSelectable(fieldFor('title')),
+          'a fixed column cannot be toggled',
+        );
+        assert.true(this.service.isColumnSelectable(fieldFor('description')));
+        assert.true(
+          this.service.isColumnSelectable(fieldFor('organizationIcon')),
+        );
+
+        this.service.deselectColumn('organization');
+
+        assert.false(
+          this.service.isColumnSelectable(fieldFor('organizationIcon')),
+        );
       });
     });
 

@@ -8,8 +8,25 @@ export default class ConfigurableColumnsManageColumns extends Component {
   @service('field') fieldService;
   @service('column-configuration') columnConfigurationService;
 
-  get fixedFields() {
-    return this.fieldService.fixedFieldsFor(this.args.context);
+  @cached
+  get selectedKeys() {
+    return new Set(
+      this.columnConfigurationService.sortedConfiguration
+        .filter((column) => column.isSelected)
+        .map((column) => column.key),
+    );
+  }
+
+  @cached
+  get fixedColumns() {
+    return this.fieldService
+      .fixedFieldsFor(this.args.context)
+      .flatMap((field) => [
+        field,
+        ...this.fieldService
+          .attachedFieldsFor(this.args.context, field.key)
+          .filter((attached) => this.selectedKeys.has(attached.key)),
+      ]);
   }
 
   @cached

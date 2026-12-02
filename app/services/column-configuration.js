@@ -3,14 +3,12 @@ import Service from '@ember/service';
 import { action } from '@ember/object';
 import { tracked } from '@glimmer/tracking';
 
-import { isAttachedField } from 'frontend-openproceshuis/services/field';
-
-function byDefaultOrder(a, b) {
-  return (
-    (a.defaultOrder ?? Number.MAX_SAFE_INTEGER) -
-    (b.defaultOrder ?? Number.MAX_SAFE_INTEGER)
-  );
-}
+import {
+  byDefaultOrder,
+  isAttachedField,
+  isFixedField,
+  mainFieldKeyOf,
+} from 'frontend-openproceshuis/services/field';
 
 export default class ColumnConfigurationService extends Service {
   @tracked configuration = [];
@@ -40,27 +38,66 @@ export default class ColumnConfigurationService extends Service {
   }
 
   get storedConfiguration() {
-    return this.fields.map((field, index) => {
-      return {
-        key: field.key,
-        isFixed: Boolean(field.isFixed),
-        isSelected: Boolean(
-          field.isFixed || (field.isVisible ?? field.isDefault),
-        ),
-        position: index,
-      };
-    });
+    return this.withAttachedColumnsResolved(
+      this.fields.map((field, index) => {
+        return {
+          key: field.key,
+          isFixed: isFixedField(field),
+          isSelected: Boolean(
+            isFixedField(field) || (field.isVisible ?? field.isDefault),
+          ),
+          position: index,
+        };
+      }),
+    );
   }
 
   get defaultConfiguration() {
-    return [...this.fields].sort(byDefaultOrder).map((field, index) => {
-      return {
-        key: field.key,
-        isFixed: Boolean(field.isFixed),
-        isSelected: Boolean(field.isFixed || field.isDefault),
-        position: index,
-      };
+    return this.withAttachedColumnsResolved(
+      [...this.fields].sort(byDefaultOrder).map((field, index) => {
+        return {
+          key: field.key,
+          isFixed: isFixedField(field),
+          isSelected: Boolean(isFixedField(field) || field.isDefault),
+          position: index,
+        };
+      }),
+    );
+  }
+
+  withAttachedColumnsResolved(configuration) {
+    const selectedKeys = new Set(
+      configuration
+        .filter((column) => column.isSelected)
+        .map((column) => column.key),
+    );
+
+    return configuration.map((column) => {
+      const field = this.fields.find((item) => item.key === column.key);
+      const mainKey = field ? mainFieldKeyOf(field) : null;
+
+      if (!mainKey || selectedKeys.has(mainKey)) {
+        return column;
+      }
+
+      return { ...column, isSelected: false };
     });
+  }
+
+  isColumnSelectable(field) {
+    const mainKey = mainFieldKeyOf(field);
+
+    if (isFixedField(field)) {
+      return false;
+    }
+
+    return !mainKey || this.isColumnSelected(mainKey);
+  }
+
+  isColumnSelected(key) {
+    return Boolean(
+      this.configuration.find((column) => column.key === key)?.isSelected,
+    );
   }
 
   @action
@@ -156,30 +193,36 @@ export default class ColumnConfigurationService extends Service {
 
   @action
   deselectAllColumns() {
-    this.configuration = this.configuration.map((column) => {
-      return { ...column, isSelected: column.isFixed };
-    });
+    this.configuration = this.withAttachedColumnsResolved(
+      this.configuration.map((column) => {
+        return { ...column, isSelected: column.isFixed };
+      }),
+    );
   }
 
   @action
   setSelectedColumns(keys) {
-    this.configuration = this.configuration.map((column) => {
-      return {
-        ...column,
-        isSelected: column.isFixed || keys.includes(column.key),
-      };
-    });
+    this.configuration = this.withAttachedColumnsResolved(
+      this.configuration.map((column) => {
+        return {
+          ...column,
+          isSelected: column.isFixed || keys.includes(column.key),
+        };
+      }),
+    );
   }
 
   @action
   deselectColumn(key) {
-    this.configuration = this.configuration.map((column) => {
-      if (column.key !== key || column.isFixed) {
-        return column;
-      }
+    this.configuration = this.withAttachedColumnsResolved(
+      this.configuration.map((column) => {
+        if (column.key !== key || column.isFixed) {
+          return column;
+        }
 
-      return { ...column, isSelected: false };
-    });
+        return { ...column, isSelected: false };
+      }),
+    );
   }
 
   @action

@@ -4,6 +4,8 @@ import { action } from '@ember/object';
 import { tracked } from '@glimmer/tracking';
 import { service } from '@ember/service';
 
+import { byDefaultOrder } from 'frontend-openproceshuis/services/field';
+
 export default class ConfigurableColumnsSelectColumns extends Component {
   @service('field') fieldService;
   @service('column-configuration') columnConfigurationService;
@@ -11,7 +13,19 @@ export default class ConfigurableColumnsSelectColumns extends Component {
   @tracked searchFieldValue = '';
 
   get availableFields() {
-    return this.fieldService.availableFieldsFor(this.args.context);
+    return this.fieldService
+      .availableFieldsFor(this.args.context)
+      .sort(byDefaultOrder)
+      .map((field) => {
+        return {
+          key: field.key,
+          label: field.label,
+          category: field.category,
+          helpText: field.helpText,
+          isDisabled:
+            !this.columnConfigurationService.isColumnSelectable(field),
+        };
+      });
   }
 
   get matchingFields() {
