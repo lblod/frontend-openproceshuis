@@ -31,6 +31,7 @@
       <AuButton
         @loading={{this.saveConfigurationTask.isRunning}}
         @loadingMessage="Aan het bewaren"
+        @disabled={{this.isSaveDisabled}}
         {{on "click" (perform this.saveConfigurationTask)}}
       >Bewaren</AuButton>
     </div>

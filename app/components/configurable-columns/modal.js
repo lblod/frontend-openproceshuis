@@ -8,6 +8,10 @@ export default class ConfigurableColumnsModal extends Component {
   @service('column-configuration') columnConfigurationService;
   @service toaster;
 
+  get isSaveDisabled() {
+    return !this.columnConfigurationService.isConfigurationChanged;
+  }
+
   @action
   cancelConfiguration() {
     this.columnConfigurationService.revertConfiguration();

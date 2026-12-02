@@ -86,6 +86,22 @@ export default class ColumnConfigurationService extends Service {
     );
   }
 
+  get isConfigurationChanged() {
+    const draft = this.sortedConfiguration;
+    const saved = [...this.savedConfiguration].sort(
+      (a, b) => a.position - b.position,
+    );
+
+    return (
+      draft.length !== saved.length ||
+      draft.some(
+        (column, index) =>
+          column.key !== saved[index].key ||
+          column.isSelected !== saved[index].isSelected,
+      )
+    );
+  }
+
   get selectedColumns() {
     return [...this.savedConfiguration]
       .sort((a, b) => a.position - b.position)
