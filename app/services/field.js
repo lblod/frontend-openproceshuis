@@ -64,7 +64,6 @@ export default class FieldService extends Service {
       helpText: tableColumn.helpText,
       isSortable: tableColumn.isSortable,
       isDefault: tableColumn.isDefault,
-      isFixed: tableColumn.isFixed,
       tooltipFor: tooltipFor?.key,
       iconFor: iconFor?.key,
       tableColumn,
@@ -74,6 +73,9 @@ export default class FieldService extends Service {
       },
       get isVisible() {
         return tableColumn.isVisible;
+      },
+      get isFixed() {
+        return tableColumn.isFixed;
       },
     };
   }

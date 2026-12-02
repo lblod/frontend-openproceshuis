@@ -57,8 +57,8 @@ export default class ColumnConfigurationService extends Service {
       [...this.fields].sort(byDefaultOrder).map((field, index) => {
         return {
           key: field.key,
-          isFixed: isFixedField(field),
-          isSelected: Boolean(isFixedField(field) || field.isDefault),
+          isFixed: false,
+          isSelected: Boolean(field.isDefault),
           position: index,
         };
       }),
@@ -87,7 +87,7 @@ export default class ColumnConfigurationService extends Service {
   isColumnSelectable(field) {
     const mainKey = mainFieldKeyOf(field);
 
-    if (isFixedField(field)) {
+    if (this.isColumnFixed(field.key)) {
       return false;
     }
 
@@ -97,6 +97,12 @@ export default class ColumnConfigurationService extends Service {
   isColumnSelected(key) {
     return Boolean(
       this.configuration.find((column) => column.key === key)?.isSelected,
+    );
+  }
+
+  isColumnFixed(key) {
+    return Boolean(
+      this.configuration.find((column) => column.key === key)?.isFixed,
     );
   }
 
@@ -118,7 +124,8 @@ export default class ColumnConfigurationService extends Service {
       draft.every(
         (column, index) =>
           column.key === defaults[index].key &&
-          column.isSelected === defaults[index].isSelected,
+          column.isSelected === defaults[index].isSelected &&
+          column.isFixed === defaults[index].isFixed,
       )
     );
   }
@@ -134,7 +141,8 @@ export default class ColumnConfigurationService extends Service {
       draft.some(
         (column, index) =>
           column.key !== saved[index].key ||
-          column.isSelected !== saved[index].isSelected,
+          column.isSelected !== saved[index].isSelected ||
+          column.isFixed !== saved[index].isFixed,
       )
     );
   }
@@ -147,7 +155,15 @@ export default class ColumnConfigurationService extends Service {
 
   get columns() {
     const fields = this.selectedColumns
-      .map((column) => this.fields.find((field) => field.key === column.key))
+      .map((column) => {
+        const field = this.fields.find((item) => item.key === column.key);
+
+        if (!field) {
+          return null;
+        }
+
+        return { ...field, isFixed: column.isFixed };
+      })
       .filter(Boolean);
 
     return fields
@@ -216,13 +232,39 @@ export default class ColumnConfigurationService extends Service {
   deselectColumn(key) {
     this.configuration = this.withAttachedColumnsResolved(
       this.configuration.map((column) => {
-        if (column.key !== key || column.isFixed) {
+        if (column.key !== key) {
           return column;
         }
 
-        return { ...column, isSelected: false };
+        return { ...column, isSelected: false, isFixed: false };
       }),
     );
+  }
+
+  @action
+  pinColumn(key) {
+    const ordered = this.sortedConfiguration;
+    const target = ordered.find((column) => column.key === key);
+
+    if (!target) {
+      return;
+    }
+
+    const positions = ordered.map((column) => column.position);
+    const reordered = [
+      target,
+      ...ordered.filter((column) => column.isFixed && column.key !== key),
+      ...ordered.filter((column) => !column.isFixed && column.key !== key),
+    ];
+
+    this.configuration = reordered.map((column, index) => {
+      return {
+        ...column,
+        isFixed: column.key === key,
+        isSelected: column.key === key ? true : column.isSelected,
+        position: positions[index],
+      };
+    });
   }
 
   @action
@@ -277,13 +319,15 @@ export default class ColumnConfigurationService extends Service {
         if (
           savedColumn &&
           savedColumn.position === column.position &&
-          savedColumn.isSelected === column.isSelected
+          savedColumn.isSelected === column.isSelected &&
+          savedColumn.isFixed === column.isFixed
         ) {
           return null;
         }
 
         tableColumn.order = column.position;
         tableColumn.isVisible = column.isSelected;
+        tableColumn.isFixed = column.isFixed;
 
         return tableColumn;
       })

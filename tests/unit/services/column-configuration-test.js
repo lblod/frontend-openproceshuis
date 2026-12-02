@@ -6,25 +6,32 @@ const CONTEXT = 'test-context';
 class FakeTableColumn {
   order = null;
   isVisible = null;
+  isFixed = null;
   saveCount = 0;
 
-  #persisted = { order: null, isVisible: null };
+  #persisted = { order: null, isVisible: null, isFixed: null };
 
   get hasDirtyAttributes() {
     return (
       this.order !== this.#persisted.order ||
-      this.isVisible !== this.#persisted.isVisible
+      this.isVisible !== this.#persisted.isVisible ||
+      this.isFixed !== this.#persisted.isFixed
     );
   }
 
   resetToDefaults() {
     this.order = null;
     this.isVisible = null;
+    this.isFixed = null;
   }
 
   async save() {
     this.saveCount += 1;
-    this.#persisted = { order: this.order, isVisible: this.isVisible };
+    this.#persisted = {
+      order: this.order,
+      isVisible: this.isVisible,
+      isFixed: this.isFixed,
+    };
   }
 }
 
@@ -43,6 +50,7 @@ function buildFields(overrides = {}) {
   ].map((field, index) => {
     const tableColumn = new FakeTableColumn();
     tableColumn.isVisible = overrides[field.key]?.isVisible ?? null;
+    tableColumn.isFixed = field.isFixed ?? null;
 
     return {
       ...field,
@@ -50,6 +58,9 @@ function buildFields(overrides = {}) {
       tableColumn,
       get isVisible() {
         return tableColumn.isVisible;
+      },
+      get isFixed() {
+        return tableColumn.isFixed;
       },
     };
   });
@@ -307,14 +318,88 @@ module(
         assert.deepEqual(draftSelection(this.service), ['title', 'created']);
       });
 
-      test('deselectColumn deselects the given key but ignores a fixed column', async function (assert) {
+      test('deselectColumn deselects the given key', async function (assert) {
         this.service.deselectColumn('organization');
 
         assert.false(draftSelection(this.service).includes('organization'));
+      });
 
+      test('deselectColumn unpins the column it removes', async function (assert) {
         this.service.deselectColumn('title');
 
+        assert.false(draftSelection(this.service).includes('title'));
+        assert.false(this.service.isColumnFixed('title'));
+      });
+    });
+
+    module('pinColumn', function (hooks) {
+      hooks.beforeEach(function () {
+        this.service.initialize(this.fields, CONTEXT);
+      });
+
+      test('makes the given column the only fixed one and puts it first', async function (assert) {
+        this.service.pinColumn('organization');
+
+        assert.true(this.service.isColumnFixed('organization'));
+        assert.false(this.service.isColumnFixed('title'));
+        assert.deepEqual(keysOf(this.service.sortedConfiguration), [
+          'organization',
+          'title',
+          'description',
+          'blueprint',
+          'created',
+        ]);
+      });
+
+      test('leaves the previously fixed column selected', async function (assert) {
+        this.service.pinColumn('organization');
+
         assert.true(draftSelection(this.service).includes('title'));
+      });
+
+      test('counts as a change even when the selection is untouched', async function (assert) {
+        assert.false(this.service.isConfigurationChanged);
+
+        this.service.pinColumn('organization');
+
+        assert.true(this.service.isConfigurationChanged);
+      });
+
+      test('restoring the defaults unpins the column again', async function (assert) {
+        this.service.pinColumn('organization');
+        await this.service.saveConfiguration();
+
+        this.service.resetConfiguration();
+
+        assert.false(this.service.isColumnFixed('organization'));
+        assert.true(this.service.isDefaultConfiguration);
+
+        await this.service.saveConfiguration();
+
+        assert.strictEqual(
+          this.service.tableColumnFor('organization').isFixed,
+          null,
+        );
+      });
+
+      test('only reaches the table and the database once it is saved', async function (assert) {
+        this.service.pinColumn('organization');
+
+        assert.deepEqual(keysOf(this.service.columns), [
+          'title',
+          'organization',
+        ]);
+
+        await this.service.saveConfiguration();
+
+        assert.deepEqual(keysOf(this.service.columns), [
+          'organization',
+          'title',
+        ]);
+        assert.true(this.service.columns[0].isFixed);
+        assert.false(this.service.columns[1].isFixed);
+        assert.true(this.service.tableColumnFor('organization').isFixed);
+        assert.false(this.service.tableColumnFor('title').isFixed);
       });
     });
 

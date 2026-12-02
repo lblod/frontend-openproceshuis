@@ -24,10 +24,23 @@
         kolommen</AuHeading>
       {{#each this.fixedColumns as |column|}}
         <div
-          class="au-u-flex au-u-flex--vertical-center au-u-flex--spaced-tiny au-u-padding-tiny au-u-padding-left au-u-margin-bottom-tiny au-u-background-gray-200 cc-draggable-field-container"
+          class="au-u-flex au-u-flex--vertical-center au-u-flex--between au-u-padding-tiny au-u-padding-left au-u-margin-bottom-tiny au-u-background-gray-200 cc-draggable-field-container"
         >
-          <p>{{column.label}}</p>
-          <ConfigurableColumns::HelpTooltip @text={{column.helpText}} />
+          <div
+            class="au-u-flex au-u-flex--vertical-center au-u-flex--spaced-tiny"
+          >
+            <p>{{column.label}}</p>
+            <ConfigurableColumns::HelpTooltip @text={{column.helpText}} />
+          </div>
+          {{#unless column.isAttached}}
+            <AuButton
+              @icon="cross"
+              @hideText={{true}}
+              @skin="link"
+              class="color--gray"
+              {{on "click" (fn this.removeColumn column.key)}}
+            >Kolom verwijderen</AuButton>
+          {{/unless}}
         </div>
       {{else}}
         <p class="au-u-muted au-u-margin-bottom-tiny">Er zijn geen vaste
@@ -57,13 +70,30 @@
                 <p>{{column.label}}</p>
                 <ConfigurableColumns::HelpTooltip @text={{column.helpText}} />
               </div>
-              <AuButton
-                @icon="cross"
-                @hideText={{true}}
-                @skin="link"
-                class="color--gray"
-                {{on "click" (fn this.removeColumn column.key)}}
-              >Kolom verwijderen</AuButton>
+              <div
+                class="au-u-flex au-u-flex--vertical-center au-u-flex--spaced-tiny"
+              >
+                <AuTooltip @placement="top" as |tooltip|>
+                  <AuButton
+                    @icon="table-column-start-add"
+                    @hideText={{true}}
+                    @skin="link"
+                    class="color--gray"
+                    {{on "click" (fn this.pinColumn column.key)}}
+                    {{tooltip.target}}
+                  >Kolom vastzetten</AuButton>
+                  <tooltip.Content>
+                    <p>Zet deze kolom vast vooraan de tabel.</p>
+                  </tooltip.Content>
+                </AuTooltip>
+                <AuButton
+                  @icon="cross"
+                  @hideText={{true}}
+                  @skin="link"
+                  class="color--gray"
+                  {{on "click" (fn this.removeColumn column.key)}}
+                >Kolom verwijderen</AuButton>
+              </div>
             </div>
           </DragSortList>
         {{else if this.fixedColumns.length}}
