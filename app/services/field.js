@@ -21,18 +21,6 @@ export function isFixedField(field) {
   return Boolean(field.isFixed) && !isAttachedField(field);
 }
 
-export function fixedFallbackFor(fields) {
-  if (fields.some(isFixedField)) {
-    return null;
-  }
-
-  return (
-    fields
-      .filter((field) => field.isDefault && !isAttachedField(field))
-      .sort(byDefaultOrder)[0] ?? null
-  );
-}
-
 export default class FieldService extends Service {
   @service store;
 
@@ -51,17 +39,9 @@ export default class FieldService extends Service {
       page: { size: 999 },
     });
 
-    const fields = await Promise.all(
+    this.availableFields = await Promise.all(
       tableColumns.map((tableColumn) => this.toField(tableColumn)),
     );
-
-    const fallback = fixedFallbackFor(fields);
-
-    if (fallback) {
-      fallback.isFixed = true;
-    }
-
-    this.availableFields = fields;
     this.loadedContext = context;
 
     return this.availableFields;

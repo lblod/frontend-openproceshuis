@@ -2,7 +2,6 @@ import { module, test } from 'qunit';
 import { setupTest } from 'frontend-openproceshuis/tests/helpers';
 
 import {
-  fixedFallbackFor,
   isAttachedField,
   isFixedField,
   mainFieldKeyOf,
@@ -85,51 +84,6 @@ module('AI generated | Unit | Service | field', function (hooks) {
         }),
       );
       assert.false(isFixedField({ key: 'created' }));
-    });
-  });
-
-  module('fixedFallbackFor', function () {
-    test('returns nothing when a field is already flagged as fixed', function (assert) {
-      assert.strictEqual(fixedFallbackFor(FIELDS), null);
-    });
-
-    test('falls back to the first default field in catalogue order', function (assert) {
-      const fields = [
-        { key: 'organization', isDefault: true, defaultOrder: 4 },
-        { key: 'title', isDefault: true, defaultOrder: 1 },
-        { key: 'created', defaultOrder: 2 },
-      ];
-
-      assert.strictEqual(fixedFallbackFor(fields).key, 'title');
-    });
-
-    test('never falls back to an attached field', function (assert) {
-      const fields = [
-        {
-          key: 'description',
-          isDefault: true,
-          defaultOrder: 1,
-          tooltipFor: 'title',
-        },
-        { key: 'title', isDefault: true, defaultOrder: 2 },
-      ];
-
-      assert.strictEqual(fixedFallbackFor(fields).key, 'title');
-    });
-
-    test('returns nothing when none of the fields is a default', function (assert) {
-      assert.strictEqual(
-        fixedFallbackFor([{ key: 'title', defaultOrder: 1 }]),
-        null,
-      );
-    });
-
-    test('leaves the given fields untouched', function (assert) {
-      const fields = [{ key: 'title', isDefault: true, defaultOrder: 1 }];
-
-      fixedFallbackFor(fields);
-
-      assert.notOk(fields[0].isFixed);
     });
   });
 
