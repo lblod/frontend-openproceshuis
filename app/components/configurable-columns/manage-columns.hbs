@@ -1,60 +1,74 @@
-<AuHeading @level="3" @skin="6">Geselecteerde kolommen</AuHeading>
-<p class="au-u-muted">Versleep de kolommen om de volgorde aan te passen.</p>
-<div class="au-u-flex au-u-flex--end au-u-margin-top-small">
-  <AuButton
-    @skin="link"
-    @icon="undo"
-    {{on "click" this.resetConfiguration}}
-  >Kolommen herstellen</AuButton>
-</div>
-<AuAlert
-  @title={{null}}
-  @skin="warning"
-  @icon="alert-triangle"
-  @size="small"
-  @closable={{false}}
->
-  <p>Veel kolommen selecteren kan er voor zorgen dat sommige kolommen uit beeld
-    vallen.</p>
-</AuAlert>
-
-<AuHeading @level="3" @skin="6">Vaste kolommen</AuHeading>
-<p class="au-u-muted au-u-margin-bottom-tiny">Vaste kolommen kunnen niet
-  aangepast worden.</p>
-{{#each this.fixedFields as |field|}}
+<div class="cc-manage-columns">
+  <AuHeading @level="3" @skin="6">Geselecteerde kolommen</AuHeading>
+  <p class="au-u-muted">Versleep de kolommen om de volgorde aan te passen.</p>
   <div
-    class="au-u-flex au-u-flex--vertical-center au-u-flex--spaced-tiny au-u-padding-tiny au-u-padding-left au-u-margin-bottom-tiny au-u-background-gray-200 cc-draggable-field-container"
+    class="au-u-flex au-u-flex--end au-u-padding-top-tiny au-u-padding-bottom-tiny"
   >
-    <p>{{field.label}}</p>
-    <ConfigurableColumns::HelpTooltip @text={{field.helpText}} />
+    <AuButton
+      @skin="link"
+      @icon="undo"
+      {{on "click" this.resetConfiguration}}
+    >Kolommen herstellen</AuButton>
   </div>
-{{/each}}
-<AuHeading
-  @level="3"
-  @skin="6"
-  class="au-u-margin-bottom-tiny au-u-margin-top"
->Meescrollende kolommen</AuHeading>
-<div class="cc-scrollable-list">
-  <DragSortList
-    @items={{this.selectedColumns}}
-    @dragEndAction={{this.updateColumnOrder}}
-    as |column|
-  >
-    <div
-      class="au-u-flex au-u-flex--vertical-center au-u-flex--between au-u-padding-tiny au-u-margin-bottom-tiny au-u-background-gray-200 cc-draggable-field-container"
-    >
-      <div class="au-u-flex au-u-flex--vertical-center au-u-flex--spaced-tiny">
-        <AuIcon @icon="drag" @size="large" />
-        <p>{{column.label}}</p>
-        <ConfigurableColumns::HelpTooltip @text={{column.helpText}} />
-      </div>
-      <AuButton
-        @icon="cross"
-        @hideText={{true}}
-        @skin="link"
-        class="color--gray"
-        {{on "click" (fn this.removeColumn column.key)}}
-      >Kolom verwijderen</AuButton>
+  <AuAlert @title={{null}} @skin="warning" @size="tiny" @closable={{false}}>
+    <div class="au-u-flex au-u-flex--vertical-center au-u-flex--spaced-tiny">
+      <AuIcon @icon="alert-triangle" @size="small" />
+      <p>Veel kolommen selecteren kan er voor zorgen dat sommige kolommen uit
+        beeld vallen.</p>
     </div>
-  </DragSortList>
+  </AuAlert>
+
+  <div class="au-o-grid cc-manage-columns-grid">
+    <div class="au-o-grid__item au-u-1-2">
+      <AuHeading @level="3" @skin="6">Vaste kolommen</AuHeading>
+      <p class="au-u-muted">Vaste kolommen kunnen niet aangepast worden.</p>
+      <p class="au-u-muted au-u-margin-bottom-tiny"></p>
+      {{#each this.fixedFields as |field|}}
+        <div
+          class="au-u-flex au-u-flex--vertical-center au-u-flex--spaced-tiny au-u-padding-tiny au-u-padding-left au-u-margin-bottom-tiny au-u-background-gray-200 cc-draggable-field-container"
+        >
+          <p>{{field.label}}</p>
+          <ConfigurableColumns::HelpTooltip @text={{field.helpText}} />
+        </div>
+      {{/each}}
+    </div>
+    <div class="au-o-grid__item au-u-1-2">
+      <AuHeading
+        @level="3"
+        @skin="6"
+        class="au-u-margin-bottom-tiny"
+      >Meescrollende kolommen</AuHeading>
+      <div class="cc-scrollable-list">
+        {{#if this.selectedColumns.length}}
+          <DragSortList
+            @items={{this.selectedColumns}}
+            @dragEndAction={{this.updateColumnOrder}}
+            as |column|
+          >
+            <div
+              class="au-u-flex au-u-flex--vertical-center au-u-flex--between au-u-padding-tiny au-u-margin-bottom-tiny au-u-background-gray-200 cc-draggable-field-container"
+            >
+              <div
+                class="au-u-flex au-u-flex--vertical-center au-u-flex--spaced-tiny"
+              >
+                <AuIcon @icon="drag" @size="large" />
+                <p>{{column.label}}</p>
+                <ConfigurableColumns::HelpTooltip @text={{column.helpText}} />
+              </div>
+              <AuButton
+                @icon="cross"
+                @hideText={{true}}
+                @skin="link"
+                class="color--gray"
+                {{on "click" (fn this.removeColumn column.key)}}
+              >Kolom verwijderen</AuButton>
+            </div>
+          </DragSortList>
+        {{else}}
+          <p class="au-u-muted au-u-margin-bottom-tiny">Enkel de vaste kolommen
+            worden getoond.</p>
+        {{/if}}
+      </div>
+    </div>
+  </div>
 </div>
