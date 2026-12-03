@@ -36,6 +36,30 @@
   width: 100%;
 }
 
+.cc-manage-columns {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  @include mq(medium) {
+    flex: 1 1 auto;
+  }
+}
+
+.cc-manage-columns-grid {
+  @include mq(medium) {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    min-height: 0;
+
+    > .au-o-grid__item {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+  }
+}
+
 .cc-scrollable-list {
   @include mq(medium) {
     flex: 1 1 auto;

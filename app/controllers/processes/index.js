@@ -4,6 +4,8 @@ import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { service } from '@ember/service';
 
+import { FIELD_CONTEXT } from '../../utils/well-known-uris';
+
 export default class ProcessesIndexController extends Controller {
   @service('column-configuration') columnConfigurationService;
 
@@ -44,6 +46,10 @@ export default class ProcessesIndexController extends Controller {
   @tracked blueprint = false;
 
   @tracked isConfigureColumnsOpen = false;
+
+  get fieldContext() {
+    return FIELD_CONTEXT.PROCESSES_TABLE;
+  }
 
   get columns() {
     return this.columnConfigurationService.columns;

@@ -4,6 +4,8 @@ import { action } from '@ember/object';
 import { tracked } from '@glimmer/tracking';
 import { service } from '@ember/service';
 
+import { byDefaultOrder } from 'frontend-openproceshuis/services/field';
+
 export default class ConfigurableColumnsSelectColumns extends Component {
   @service('field') fieldService;
   @service('column-configuration') columnConfigurationService;
@@ -11,7 +13,19 @@ export default class ConfigurableColumnsSelectColumns extends Component {
   @tracked searchFieldValue = '';
 
   get availableFields() {
-    return this.fieldService.availableFieldsFor(this.args.context);
+    return this.fieldService
+      .availableFieldsFor(this.args.context)
+      .sort(byDefaultOrder)
+      .map((field) => {
+        return {
+          key: field.key,
+          label: field.label,
+          category: field.category,
+          helpText: field.helpText,
+          isDisabled:
+            !this.columnConfigurationService.isColumnSelectable(field),
+        };
+      });
   }
 
   get matchingFields() {
@@ -22,7 +36,7 @@ export default class ConfigurableColumnsSelectColumns extends Component {
     }
 
     return this.availableFields.filter((field) => {
-      return field.label.toLowerCase().includes(query);
+      return field.label?.toLowerCase().includes(query) ?? false;
     });
   }
 
@@ -30,11 +44,13 @@ export default class ConfigurableColumnsSelectColumns extends Component {
     const fieldsByCategory = new Map();
 
     for (const field of this.matchingFields) {
-      if (!fieldsByCategory.has(field.category)) {
-        fieldsByCategory.set(field.category, []);
+      const category = field.category ?? '';
+
+      if (!fieldsByCategory.has(category)) {
+        fieldsByCategory.set(category, []);
       }
 
-      fieldsByCategory.get(field.category).push(field);
+      fieldsByCategory.get(category).push(field);
     }
 
     return Array.from(fieldsByCategory, ([label, fields]) => {

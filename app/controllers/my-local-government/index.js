@@ -17,19 +17,19 @@ export default class MyLocalGovernmentIndexController extends Controller {
       key: 'classification',
       label: 'Relevant voor',
       isSortable: true,
-      resourcesSortPath: 'relevant-administrative-units.label',
+      resourcesPath: 'relevant-administrative-units.label',
     },
     {
       key: 'organization',
       label: 'Opgeladen door',
       isSortable: true,
-      resourcesSortPath: 'publisher.name',
+      resourcesPath: 'publisher.name',
     },
     {
       key: 'creator',
       label: 'Via leverancier',
       isSortable: true,
-      resourcesSortPath: 'creator.name',
+      resourcesPath: 'creator.name',
     },
   ];
 

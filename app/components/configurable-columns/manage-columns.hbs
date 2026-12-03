@@ -1,86 +1,121 @@
-<AuHeading @level="3" @skin="6">Geselecteerde kolommen</AuHeading>
-<p class="au-u-muted">Versleep de kolommen om de volgorde aan te passen.</p>
-<div class="au-u-flex au-u-flex--end au-u-margin-top-small">
-  <AuButton
-    @skin="link"
-    @icon="undo"
-    {{on "click" this.resetConfiguration}}
-  >Kolommen herstellen</AuButton>
-</div>
-<AuAlert
-  @title={{null}}
-  @skin="warning"
-  @icon="alert-triangle"
-  @size="small"
-  @closable={{false}}
->
-  <p>Veel kolommen selecteren kan er voor zorgen dat sommige kolommen uit beeld
-    vallen.</p>
-</AuAlert>
-
-<AuHeading @level="3" @skin="6">Vaste kolommen</AuHeading>
-<p class="au-u-muted au-u-margin-bottom-tiny">Vaste kolommen kunnen niet
-  aangepast worden.</p>
-{{#each this.fixedFields as |field|}}
+<div class="cc-manage-columns">
+  <AuHeading @level="3" @skin="6">Geselecteerde kolommen</AuHeading>
+  <p class="au-u-muted">Versleep de kolommen om de volgorde aan te passen.</p>
   <div
-    class="au-u-flex au-u-flex--vertical-center au-u-flex--spaced-tiny au-u-padding-tiny au-u-padding-left au-u-margin-bottom-tiny au-u-background-gray-200 cc-draggable-field-container"
+    class="au-u-flex au-u-flex--end au-u-padding-top-tiny au-u-padding-bottom-tiny"
   >
-    <p>{{field.label}}</p>
-    {{#if field.hintText}}
-      <AuTooltip @placement="right" as |tooltip|>
-        <AuButton
-          @icon="circle-info"
-          @hideText={{true}}
-          @skin="link"
-          class="color--gray"
-          {{tooltip.target}}
-        />
-        <tooltip.Content>
-          <p>{{field.hintText}}</p>
-        </tooltip.Content>
-      </AuTooltip>
-    {{/if}}
+    <AuButton
+      @skin="link"
+      @icon="undo"
+      {{on "click" this.resetConfiguration}}
+    >Kolommen herstellen</AuButton>
   </div>
-{{/each}}
-<AuHeading
-  @level="3"
-  @skin="6"
-  class="au-u-margin-bottom-tiny au-u-margin-top"
->Meescrollende kolommen</AuHeading>
-<div class="cc-scrollable-list">
-  <DragSortList
-    @items={{this.selectedColumns}}
-    @dragEndAction={{this.updateColumnOrder}}
-    as |column|
-  >
-    <div
-      class="au-u-flex au-u-flex--vertical-center au-u-flex--between au-u-padding-tiny au-u-margin-bottom-tiny au-u-background-gray-200 cc-draggable-field-container"
-    >
-      <div class="au-u-flex au-u-flex--vertical-center au-u-flex--spaced-tiny">
-        <AuIcon @icon="drag" @size="large" />
-        <p>{{column.label}}</p>
-        {{#if column.hintText}}
-          <AuTooltip @placement="right" as |tooltip|>
-            <AuButton
-              @icon="circle-info"
-              @hideText={{true}}
-              @skin="link"
-              class="color--gray"
-              {{tooltip.target}}
-            />
-            <tooltip.Content>
-              <p>{{column.hintText}}</p>
-            </tooltip.Content>
-          </AuTooltip>
+  <AuAlert @title={{null}} @skin="warning" @size="tiny" @closable={{false}}>
+    <div class="au-u-flex au-u-flex--vertical-center au-u-flex--spaced-tiny">
+      <AuIcon @icon="alert-triangle" @size="small" />
+      <p>Veel kolommen selecteren kan er voor zorgen dat sommige kolommen uit
+        beeld vallen.</p>
+    </div>
+  </AuAlert>
+
+  <div class="au-o-grid cc-manage-columns-grid">
+    <div class="au-o-grid__item au-u-1-2">
+      <AuHeading @level="3" @skin="6" class="au-u-margin-bottom-tiny">Vaste
+        kolommen</AuHeading>
+      {{#each this.fixedColumns as |column|}}
+        <div
+          class="au-u-flex au-u-flex--vertical-center au-u-flex--between au-u-padding-tiny au-u-padding-left au-u-margin-bottom-tiny au-u-background-gray-200 cc-draggable-field-container"
+        >
+          <div
+            class="au-u-flex au-u-flex--vertical-center au-u-flex--spaced-tiny"
+          >
+            <p>{{column.label}}</p>
+            <ConfigurableColumns::HelpTooltip @text={{column.helpText}} />
+          </div>
+          {{#unless column.isAttached}}
+            <AuTooltip @placement="top" as |tooltip|>
+              <AuButton
+                @icon="table-row-start-add"
+                @hideText={{true}}
+                @skin="link"
+                class="color--gray"
+                {{on "click" (fn this.unpinColumn column.key)}}
+                {{tooltip.target}}
+              >Kolom losmaken</AuButton>
+              <tooltip.Content>
+                <p>Verplaats deze kolom naar de meescrollende kolommen.</p>
+              </tooltip.Content>
+            </AuTooltip>
+          {{/unless}}
+        </div>
+      {{else}}
+        <p class="au-u-muted au-u-margin-bottom-tiny">Er zijn geen vaste
+          kolommen geselecteerd.</p>
+      {{/each}}
+    </div>
+    <div class="au-o-grid__item au-u-1-2">
+      <AuHeading
+        @level="3"
+        @skin="6"
+        class="au-u-margin-bottom-tiny"
+      >Meescrollende kolommen</AuHeading>
+      <div class="cc-scrollable-list">
+        {{#if this.selectedColumns.length}}
+          <DragSortList
+            @items={{this.selectedColumns}}
+            @dragEndAction={{this.updateColumnOrder}}
+            as |column|
+          >
+            <div
+              class="au-u-flex au-u-flex--vertical-center au-u-flex--between au-u-padding-tiny au-u-margin-bottom-tiny au-u-background-gray-200 cc-draggable-field-container"
+            >
+              <div
+                class="au-u-flex au-u-flex--vertical-center au-u-flex--spaced-tiny"
+              >
+                <AuIcon @icon="drag" @size="large" />
+                <p>{{column.label}}</p>
+                <ConfigurableColumns::HelpTooltip @text={{column.helpText}} />
+              </div>
+              <div
+                class="au-u-flex au-u-flex--vertical-center au-u-flex--spaced-tiny"
+              >
+                <AuTooltip @placement="top" as |tooltip|>
+                  <AuButton
+                    @icon="table-column-start-add"
+                    @hideText={{true}}
+                    @skin="link"
+                    class="color--gray"
+                    {{on "click" (fn this.pinColumn column.key)}}
+                    {{tooltip.target}}
+                  >Kolom vastzetten</AuButton>
+                  <tooltip.Content>
+                    <p>Zet deze kolom vast vooraan de tabel.</p>
+                  </tooltip.Content>
+                </AuTooltip>
+                <AuTooltip @placement="top" as |tooltip|>
+                  <AuButton
+                    @icon="cross"
+                    @hideText={{true}}
+                    @skin="link"
+                    class="color--gray"
+                    {{on "click" (fn this.removeColumn column.key)}}
+                    {{tooltip.target}}
+                  >Kolom verwijderen</AuButton>
+                  <tooltip.Content>
+                    <p>Verwijder deze kolom uit de tabel.</p>
+                  </tooltip.Content>
+                </AuTooltip>
+              </div>
+            </div>
+          </DragSortList>
+        {{else if this.fixedColumns.length}}
+          <p class="au-u-muted au-u-margin-bottom-tiny">Enkel de vaste kolommen
+            worden getoond.</p>
+        {{else}}
+          <p class="au-u-muted au-u-margin-bottom-tiny">Er zijn geen
+            meescrollende kolommen geselecteerd.</p>
         {{/if}}
       </div>
-      <AuButton
-        @icon="cross"
-        @hideText={{true}}
-        @skin="link"
-        class="color--gray"
-        {{on "click" (fn this.removeColumn column.key)}}
-      >Kolom verwijderen</AuButton>
     </div>
-  </DragSortList>
+  </div>
 </div>

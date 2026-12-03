@@ -2,6 +2,7 @@
   @modalOpen={{@isModalOpen}}
   @closable={{true}}
   @closeModal={{this.cancelConfiguration}}
+  @size="large"
   class="cc-modal"
 >
   <:title>Kolommen aanpassen</:title>
@@ -9,12 +10,12 @@
     <p class="au-u-margin-bottom">Kies de tabel kolommen die je wil zien in de
       procesbibliotheek, en hun volgorde.</p>
     <div class="au-o-grid au-o-grid--small cc-columns-grid">
-      <div class="au-o-grid__item au-u-1-2@medium">
+      <div class="au-o-grid__item au-u-1-3@medium">
         <div class="cc-columns-container au-u-padding-small">
           <ConfigurableColumns::SelectColumns @context={{@context}} />
         </div>
       </div>
-      <div class="au-o-grid__item au-u-1-2@medium">
+      <div class="au-o-grid__item au-u-2-3@medium">
         <div class="cc-columns-container au-u-padding-small">
           <ConfigurableColumns::ManageColumns @context={{@context}} />
         </div>
@@ -25,9 +26,15 @@
     <div class="au-u-flex au-u-flex--end">
       <AuButton
         @skin="naked"
+        @disabled={{this.saveConfigurationTask.isRunning}}
         {{on "click" this.cancelConfiguration}}
       >Annuleren</AuButton>
-      <AuButton {{on "click" this.saveConfiguration}}>Bewaren</AuButton>
+      <AuButton
+        @loading={{this.saveConfigurationTask.isRunning}}
+        @loadingMessage="Aan het bewaren"
+        @disabled={{this.isSaveDisabled}}
+        {{on "click" (perform this.saveConfigurationTask)}}
+      >Bewaren</AuButton>
     </div>
   </:footer>
 </AuModal>

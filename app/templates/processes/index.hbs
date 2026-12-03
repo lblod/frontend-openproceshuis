@@ -36,7 +36,6 @@
     <Processes::Table
       @model={{this.model}}
       @columns={{this.columns}}
-      @hasStickyFirstColumn={{true}}
       @query={{this.query}}
       @onQueryChange={{this.updateQuery}}
       @processRoute="processes.process"
@@ -46,7 +45,7 @@
 
 {{#if this.isConfigureColumnsOpen}}
   <ConfigurableColumns::Modal
-    @context="processes"
+    @context={{this.fieldContext}}
     @isModalOpen={{this.isConfigureColumnsOpen}}
     @closeModal={{fn (mut this.isConfigureColumnsOpen) false}}
   />

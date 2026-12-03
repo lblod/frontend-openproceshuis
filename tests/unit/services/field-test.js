@@ -1,8 +1,10 @@
 import { module, test } from 'qunit';
 import { setupTest } from 'frontend-openproceshuis/tests/helpers';
 
-import FieldService, {
+import {
   isAttachedField,
+  isFixedField,
+  mainFieldKeyOf,
 } from 'frontend-openproceshuis/services/field';
 
 const FIELDS = [
@@ -38,18 +40,12 @@ const FIELDS = [
   { key: 'elsewhere', context: 'other-context', label: 'Elders', order: 1 },
 ];
 
-class StubFieldService extends FieldService {
-  get availableFields() {
-    return FIELDS;
-  }
-}
-
 module('AI generated | Unit | Service | field', function (hooks) {
   setupTest(hooks);
 
   hooks.beforeEach(function () {
-    this.owner.register('service:field', StubFieldService);
     this.service = this.owner.lookup('service:field');
+    this.service.availableFields = FIELDS;
   });
 
   module('isAttachedField', function () {
@@ -60,6 +56,34 @@ module('AI generated | Unit | Service | field', function (hooks) {
 
     test('returns false for a plain field', function (assert) {
       assert.false(isAttachedField({ key: 'title' }));
+    });
+  });
+
+  module('mainFieldKeyOf', function () {
+    test('returns the key of the field an attached field belongs to', function (assert) {
+      assert.strictEqual(
+        mainFieldKeyOf({ key: 'description', tooltipFor: 'title' }),
+        'title',
+      );
+      assert.strictEqual(
+        mainFieldKeyOf({ key: 'blueprint', iconFor: 'title' }),
+        'title',
+      );
+      assert.strictEqual(mainFieldKeyOf({ key: 'title' }), null);
+    });
+  });
+
+  module('isFixedField', function () {
+    test('treats an attached field as not fixed, even when it is flagged', function (assert) {
+      assert.true(isFixedField({ key: 'title', isFixed: true }));
+      assert.false(
+        isFixedField({
+          key: 'description',
+          isFixed: true,
+          tooltipFor: 'title',
+        }),
+      );
+      assert.false(isFixedField({ key: 'created' }));
     });
   });
 
@@ -94,10 +118,23 @@ module('AI generated | Unit | Service | field', function (hooks) {
   });
 
   module('fixedFieldsFor', function () {
-    test('returns only the fields flagged isFixed', function (assert) {
+    test('returns the fields flagged isFixed, without the attached ones', function (assert) {
       assert.deepEqual(
         this.service.fixedFieldsFor('processes').map((f) => f.key),
-        ['title', 'description'],
+        ['title'],
+      );
+    });
+  });
+
+  module('attachedFieldsFor', function () {
+    test('returns the tooltip and icon fields of the given field', function (assert) {
+      assert.deepEqual(
+        this.service.attachedFieldsFor('processes', 'title').map((f) => f.key),
+        ['description', 'blueprint'],
+      );
+      assert.deepEqual(
+        this.service.attachedFieldsFor('processes', 'organization'),
+        [],
       );
     });
   });

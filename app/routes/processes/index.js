@@ -1,7 +1,10 @@
 import Route from '@ember/routing/route';
+
 import { task } from 'ember-concurrency';
 import { service } from '@ember/service';
 import ENV from 'frontend-openproceshuis/config/environment';
+
+import { FIELD_CONTEXT } from '../../utils/well-known-uris';
 
 export default class ProcessesIndexRoute extends Route {
   @service session;
@@ -25,13 +28,22 @@ export default class ProcessesIndexRoute extends Route {
     super.setupController(controller, model, transition);
 
     this.columnConfigurationService.initialize(
-      this.fieldService.availableFieldsFor('processes'),
-      'processes',
+      this.fieldService.availableFieldsFor(FIELD_CONTEXT.PROCESSES_TABLE),
+      FIELD_CONTEXT.PROCESSES_TABLE,
     );
   }
 
-  beforeModel(transition) {
-    this.session.requireAuthentication(transition, 'auth.login');
+  async beforeModel(transition) {
+    const isAuthenticated = this.session.requireAuthentication(
+      transition,
+      'auth.login',
+    );
+
+    if (!isAuthenticated) {
+      return;
+    }
+
+    await this.fieldService.loadFields(FIELD_CONTEXT.PROCESSES_TABLE);
   }
 
   async model(params) {
