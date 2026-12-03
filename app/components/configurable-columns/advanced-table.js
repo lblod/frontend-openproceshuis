@@ -10,7 +10,7 @@ export default class ConfigurableColumnsAdvancedTable extends Component {
   }
 
   get hasStickyFirstColumn() {
-    return this.args.hasStickyFirstColumn ?? false;
+    return this.columns.some((column) => column.isFixed);
   }
 
   get isLoading() {

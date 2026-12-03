@@ -38,7 +38,7 @@
           >
             <Group.Checkbox
               @value={{field.key}}
-              @disabled={{field.isFixed}}
+              @disabled={{field.isDisabled}}
             >{{field.label}}</Group.Checkbox>
             <ConfigurableColumns::HelpTooltip @text={{field.helpText}} />
           </div>

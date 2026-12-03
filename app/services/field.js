@@ -6,6 +6,21 @@ export function isAttachedField(field) {
   return Boolean(field.tooltipFor || field.iconFor);
 }
 
+export function mainFieldKeyOf(field) {
+  return field.tooltipFor ?? field.iconFor ?? null;
+}
+
+export function byDefaultOrder(a, b) {
+  return (
+    (a.defaultOrder ?? Number.MAX_SAFE_INTEGER) -
+    (b.defaultOrder ?? Number.MAX_SAFE_INTEGER)
+  );
+}
+
+export function isFixedField(field) {
+  return Boolean(field.isFixed) && !isAttachedField(field);
+}
+
 export default class FieldService extends Service {
   @service store;
 
@@ -49,7 +64,6 @@ export default class FieldService extends Service {
       helpText: tableColumn.helpText,
       isSortable: tableColumn.isSortable,
       isDefault: tableColumn.isDefault,
-      isFixed: tableColumn.isFixed,
       tooltipFor: tooltipFor?.key,
       iconFor: iconFor?.key,
       tableColumn,
@@ -59,6 +73,9 @@ export default class FieldService extends Service {
       },
       get isVisible() {
         return tableColumn.isVisible;
+      },
+      get isFixed() {
+        return tableColumn.isFixed;
       },
     };
   }
@@ -74,12 +91,18 @@ export default class FieldService extends Service {
   }
 
   fixedFieldsFor(context) {
-    return this.availableFieldsFor(context).filter((field) => field.isFixed);
+    return this.availableFieldsFor(context).filter(isFixedField);
+  }
+
+  attachedFieldsFor(context, key) {
+    return this.availableFieldsFor(context).filter(
+      (field) => mainFieldKeyOf(field) === key,
+    );
   }
 
   dynamicFieldsFor(context) {
     return this.availableFieldsFor(context).filter(
-      (field) => !field.isFixed && !isAttachedField(field),
+      (field) => !isFixedField(field) && !isAttachedField(field),
     );
   }
 }

@@ -16,5 +16,6 @@ export default class TableColumnModel extends Model {
   resetToDefaults() {
     this.order = null;
     this.isVisible = null;
+    this.isFixed = null;
   }
 }
