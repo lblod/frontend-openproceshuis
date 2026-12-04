@@ -1,15 +1,16 @@
 <div class="cc-manage-columns">
-  <AuHeading @level="3" @skin="6">Geselecteerde kolommen</AuHeading>
-  <p class="au-u-muted">Versleep de kolommen om de volgorde aan te passen.</p>
-  <div
-    class="au-u-flex au-u-flex--end au-u-padding-top-tiny au-u-padding-bottom-tiny"
-  >
-    <AuButton
-      @skin="link"
-      @icon="undo"
-      {{on "click" this.resetConfiguration}}
-    >Kolommen herstellen</AuButton>
-  </div>
+  <AuToolbar @nowrap={{true}} as |Group|>
+    <Group>
+      <AuHeading @level="3" @skin="6">Geselecteerde kolommen</AuHeading>
+    </Group>
+    <Group class="au-c-toolbar__action">
+      <AuButton
+        @skin="link"
+        @icon="undo"
+        {{on "click" this.resetConfiguration}}
+      >Kolommen herstellen</AuButton>
+    </Group>
+  </AuToolbar>
   <AuAlert @title={{null}} @skin="warning" @size="tiny" @closable={{false}}>
     <div class="au-u-flex au-u-flex--vertical-center au-u-flex--spaced-tiny">
       <AuIcon @icon="alert-triangle" @size="small" />
@@ -21,7 +22,7 @@
   <div class="au-o-grid cc-manage-columns-grid">
     <div class="au-o-grid__item au-u-1-2">
       <AuHeading @level="3" @skin="6" class="au-u-margin-bottom-tiny">Vaste
-        kolommen</AuHeading>
+        kolom</AuHeading>
       {{#each this.fixedColumns as |column|}}
         <div
           class="au-u-flex au-u-flex--vertical-center au-u-flex--between au-u-padding-tiny au-u-padding-left au-u-margin-bottom-tiny au-u-background-gray-200 cc-draggable-field-container"
@@ -49,8 +50,8 @@
           {{/unless}}
         </div>
       {{else}}
-        <p class="au-u-muted au-u-margin-bottom-tiny">Er zijn geen vaste
-          kolommen geselecteerd.</p>
+        <p class="au-u-muted au-u-margin-bottom-tiny">Er is geen vaste kolom
+          geselecteerd.</p>
       {{/each}}
     </div>
     <div class="au-o-grid__item au-u-1-2">
@@ -59,6 +60,8 @@
         @skin="6"
         class="au-u-margin-bottom-tiny"
       >Meescrollende kolommen</AuHeading>
+      <p class="au-u-muted au-u-margin-bottom-tiny">Versleep de kolommen om de
+        volgorde aan te passen.</p>
       <div class="cc-scrollable-list">
         {{#if this.selectedColumns.length}}
           <DragSortList
@@ -109,8 +112,8 @@
             </div>
           </DragSortList>
         {{else if this.fixedColumns.length}}
-          <p class="au-u-muted au-u-margin-bottom-tiny">Enkel de vaste kolommen
-            worden getoond.</p>
+          <p class="au-u-muted au-u-margin-bottom-tiny">Enkel de vaste kolom
+            wordt getoond.</p>
         {{else}}
           <p class="au-u-muted au-u-margin-bottom-tiny">Er zijn geen
             meescrollende kolommen geselecteerd.</p>
