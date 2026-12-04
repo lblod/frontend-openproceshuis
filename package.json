@@ -124,9 +124,9 @@
   },
   "dependencies": {
     "@benedicte/html-diff": "^0.1.0",
+    "@lblod/ember-advanced-table": "file:.yalc/@lblod/ember-advanced-table",
     "bpmn-js": "^16.3.2",
     "client-zip": "^2.4.5",
-    "ember-advanced-table": "file:.yalc/ember-advanced-table",
     "file-saver": "^2.0.5",
     "jspdf": "^2.5.1",
     "reactiveweb": "^1.4.2",
