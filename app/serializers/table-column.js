@@ -5,8 +5,8 @@ export default class TableColumnSerializer extends ApplicationSerializer {
   attrs = {
     order: { serialize: true },
     isVisible: { serialize: true },
-    isFixed: { serialize: true },
 
+    isFixed: { serialize: false },
     helpText: { serialize: false },
     isSortable: { serialize: false },
     isDefault: { serialize: false },
