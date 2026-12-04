@@ -13,6 +13,10 @@ export default class ConfigurableColumnsManageColumns extends Component {
   @service('field') fieldService;
   @service('column-configuration') columnConfigurationService;
 
+  get canEditFixedColumn() {
+    return this.args.canEditFixedColumn ?? true;
+  }
+
   @cached
   get fields() {
     return new Map(
