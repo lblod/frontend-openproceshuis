@@ -38,7 +38,7 @@ export default class MyLocalGovernmentIndexController extends Controller {
   @tracked page = 0;
   @tracked size = 20;
   @tracked sort = 'title';
-  @tracked title = '';
+  @tracked title = undefined;
   @tracked modifiedSince = undefined;
   @service currentSession;
 

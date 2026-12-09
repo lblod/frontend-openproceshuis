@@ -83,7 +83,7 @@ export default class ProcessesFilters extends Component {
   setTitle(selection) {
     this.updateQuery({
       page: null,
-      title: selection,
+      title: selection || undefined,
     });
   }
 
@@ -110,7 +110,7 @@ export default class ProcessesFilters extends Component {
   setGroup(selection) {
     this.updateQuery({
       page: null,
-      group: selection,
+      group: selection || undefined,
     });
   }
 
@@ -118,7 +118,7 @@ export default class ProcessesFilters extends Component {
   setCreator(selection) {
     this.updateQuery({
       page: null,
-      creator: selection,
+      creator: selection || undefined,
     });
   }
 
@@ -150,7 +150,7 @@ export default class ProcessesFilters extends Component {
     };
 
     if (this.showTitleFilter) {
-      resetQuery.title = '';
+      resetQuery.title = undefined;
     }
     if (this.showModifiedSinceFilter) {
       resetQuery.modifiedSince = undefined;
@@ -163,10 +163,10 @@ export default class ProcessesFilters extends Component {
       resetQuery.selectedClassifications = undefined;
     }
     if (this.showGroupFilter) {
-      resetQuery.group = '';
+      resetQuery.group = undefined;
     }
     if (this.showCreatorFilter) {
-      resetQuery.creator = '';
+      resetQuery.creator = undefined;
     }
     if (this.showIpdcFilter) {
       resetQuery.ipdcProducts = undefined;

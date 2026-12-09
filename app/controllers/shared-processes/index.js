@@ -27,7 +27,7 @@ export default class SharedProcessesIndexController extends Controller {
   @tracked page = 0;
   @tracked size = 20;
   @tracked sort = '-modified';
-  @tracked title = '';
+  @tracked title = undefined;
   @tracked processToDelete = undefined;
   @tracked deleteModalOpened = false;
   @tracked uploadModalOpened = false;

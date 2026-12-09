@@ -87,7 +87,7 @@ export default class ProcessOverviewComponent extends Component {
   setTitle(selection) {
     this.updateQuery({
       page: null,
-      title: selection,
+      title: selection || undefined,
     });
   }
 
@@ -114,7 +114,7 @@ export default class ProcessOverviewComponent extends Component {
   setGroup(selection) {
     this.updateQuery({
       page: null,
-      group: selection,
+      group: selection || undefined,
     });
   }
 
@@ -122,7 +122,7 @@ export default class ProcessOverviewComponent extends Component {
   setCreator(selection) {
     this.updateQuery({
       page: null,
-      creator: selection,
+      creator: selection || undefined,
     });
   }
 
@@ -153,15 +153,15 @@ export default class ProcessOverviewComponent extends Component {
       sort: 'title',
     };
 
-    if (this.showTitleFilter) resetQuery.title = '';
+    if (this.showTitleFilter) resetQuery.title = undefined;
     if (this.showModifiedSinceFilter) resetQuery.modifiedSince = undefined;
     if (this.showBlueprintFilter) resetQuery.blueprint = false;
     if (this.showClassificationFilter) {
       resetQuery.classifications = undefined;
       resetQuery.selectedClassifications = undefined;
     }
-    if (this.showGroupFilter) resetQuery.group = '';
-    if (this.showCreatorFilter) resetQuery.creator = '';
+    if (this.showGroupFilter) resetQuery.group = undefined;
+    if (this.showCreatorFilter) resetQuery.creator = undefined;
     if (this.showIpdcFilter) {
       resetQuery.ipdcProducts = undefined;
       resetQuery.selectedIpdcProducts = undefined;
