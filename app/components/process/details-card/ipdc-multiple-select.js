@@ -8,26 +8,25 @@ export default class ProcessDetailsCardIpdcMultipleSelectComponent extends Compo
   @service store;
   @service ipdcApi;
 
-  @restartableTask
-  *loadIpdcProductsTask(searchParams = '') {
+  loadIpdcProductsTask = restartableTask(async (searchParams = '') => {
     if (!searchParams?.trim()) {
       return [];
     }
-    yield timeout(500);
+    await timeout(500);
 
     const searchValue = typeof searchParams === 'string' ? searchParams : null;
     let results = [];
     const productNumberOrId = this.extractPossibleNumberOrId(searchParams);
     if (productNumberOrId) {
       const product =
-        yield this.ipdcApi.getProductByProductNumberOrIdForSession(
+        await this.ipdcApi.getProductByProductNumberOrIdForSession(
           productNumberOrId,
         );
       if (product) {
         results = [product];
       }
     } else {
-      const products = yield this.ipdcApi.getProducts({
+      const products = await this.ipdcApi.getProducts({
         searchValue,
       });
       results = [...products];
@@ -49,7 +48,7 @@ export default class ProcessDetailsCardIpdcMultipleSelectComponent extends Compo
         isDraft: true,
       };
     });
-  }
+  });
 
   extractPossibleNumberOrId(input) {
     if (!input || typeof input !== 'string') {

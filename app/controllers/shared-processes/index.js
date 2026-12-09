@@ -64,12 +64,11 @@ export default class SharedProcessesIndexController extends Controller {
     this.deleteModalOpened = false;
   }
 
-  @task
-  *deleteProcess() {
+  deleteProcess = task(async () => {
     this.processToDelete.archive();
 
     try {
-      yield this.processToDelete.save();
+      await this.processToDelete.save();
       this.toaster.success('Proces succesvol verwijderd', 'Gelukt!', {
         timeOut: 5000,
       });
@@ -82,7 +81,7 @@ export default class SharedProcessesIndexController extends Controller {
 
     this.closeDeleteModal();
     this.router.refresh();
-  }
+  });
 
   @action
   openUploadModal() {

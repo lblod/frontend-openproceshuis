@@ -29,8 +29,11 @@ export default class ReportingRoute extends Route {
     };
   }
 
-  @keepLatestTask({ cancelOn: 'deactivate' })
-  *loadReportsTask(params) {
+  deactivate() {
+    this.loadReportsTask.cancelAll();
+  }
+
+  loadReportsTask = keepLatestTask({}, async (params) => {
     let query = {
       page: {
         number: params.page,
@@ -50,6 +53,6 @@ export default class ReportingRoute extends Route {
       query.sort = sortValue;
     }
 
-    return yield this.store.query('report', query);
-  }
+    return await this.store.query('report', query);
+  });
 }

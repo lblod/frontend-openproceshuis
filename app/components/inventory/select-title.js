@@ -14,9 +14,8 @@ export default class InventorySelectTitle extends Component {
 
   @tracked options = A([]);
 
-  @restartableTask
-  *loadConceptualProcessesTask(searchParams = '') {
-    yield timeout(200);
+  loadConceptualProcessesTask = restartableTask(async (searchParams = '') => {
+    await timeout(200);
 
     const query = {
       filter: {
@@ -41,12 +40,12 @@ export default class InventorySelectTitle extends Component {
 
     if (this.args.group) query['filter[process-groups][id]'] = this.args.group;
 
-    const result = yield this.store.query('conceptual-process', query);
+    const result = await this.store.query('conceptual-process', query);
 
     if (result) {
       this.options.pushObjects([...new Set(result.map((r) => r.title))]);
     }
-  }
+  });
 
   @action
   onChange(title) {

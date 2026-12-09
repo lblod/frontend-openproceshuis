@@ -29,13 +29,12 @@ export default class ProcessBlueprintCardComponent extends Component {
     this.edit = false;
   }
 
-  @dropTask
-  *updateModel(event) {
+  updateModel = dropTask(async (event) => {
     event.preventDefault();
 
     if (this.linkedBlueprintsChanged) {
       try {
-        yield this.args.process.save();
+        await this.args.process.save();
         this.linkedBlueprintsChanged = false;
         this.edit = false;
         this.args.onSaved?.();
@@ -51,7 +50,7 @@ export default class ProcessBlueprintCardComponent extends Component {
     } else {
       this.resetModel();
     }
-  }
+  });
 
   @action
   setLinkedBlueprints(blueprintArray) {

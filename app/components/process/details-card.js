@@ -55,8 +55,7 @@ export default class ProcessDetailsCardComponent extends Component {
         this.draftIpdcProducts.some((product) => product.isDraft));
   }
 
-  @dropTask
-  *updateModel(event) {
+  updateModel = dropTask(async (event) => {
     event.preventDefault();
     if (!this.args.process) return;
 
@@ -69,7 +68,7 @@ export default class ProcessDetailsCardComponent extends Component {
       }
 
       try {
-        this.args.process.ipdcProducts = yield Promise.all(
+        this.args.process.ipdcProducts = await Promise.all(
           this.draftIpdcProducts.map(async (product) => {
             if (product.isDraft) {
               const existingProducts = await this.store.query(product.type, {
@@ -88,7 +87,7 @@ export default class ProcessDetailsCardComponent extends Component {
           }),
         );
 
-        yield this.args.process.save();
+        await this.args.process.save();
 
         this.isEditing = false;
         this.args.onSaved?.();
@@ -105,7 +104,7 @@ export default class ProcessDetailsCardComponent extends Component {
     } else {
       this.resetModel();
     }
-  }
+  });
 
   @action
   setProcessTitle(event) {

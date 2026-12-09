@@ -143,12 +143,11 @@ export default class ProcessInventoryProcessCardPopup extends Component {
     this.selectedProcessConcept = processConcept;
   }
 
-  @dropTask
-  *updateModel(event) {
+  updateModel = dropTask(async (event) => {
     event.preventDefault();
     try {
       this.process.linkedConcept = this.selectedProcessConcept;
-      yield this.process.save();
+      await this.process.save();
       this.toaster.success('Proces succesvol bijgewerkt', 'Gelukt!', {
         timeOut: 5000,
       });
@@ -160,10 +159,9 @@ export default class ProcessInventoryProcessCardPopup extends Component {
       this.toaster.error(errorMessage, 'Fout', { timeout: 5000 });
       this.resetModel();
     }
-  }
+  });
 
-  @keepLatestTask()
-  *loadProcessConceptsTask() {
+  loadProcessConceptsTask = keepLatestTask(async () => {
     let query = {
       reload: true,
       page: { size: this.size },
@@ -196,8 +194,8 @@ export default class ProcessInventoryProcessCardPopup extends Component {
       query['filter[:exact:number]'] = this.filterNumber;
     }
 
-    return yield this.store.query('conceptual-process', query);
-  }
+    return await this.store.query('conceptual-process', query);
+  });
 
   @action
   handleFilterChange() {
@@ -237,11 +235,10 @@ export default class ProcessInventoryProcessCardPopup extends Component {
     this.handleFilterChange();
   }
 
-  @restartableTask
-  *searchTask() {
-    yield timeout(500);
-    yield this.loadProcessConceptsTask.perform();
-  }
+  searchTask = restartableTask(async () => {
+    await timeout(500);
+    await this.loadProcessConceptsTask.perform();
+  });
 
   @action
   resetFilters() {

@@ -53,69 +53,69 @@ export default class ProcessesIndexRoute extends Route {
     };
   }
 
-  loadProcessesTask = task(
-    { keepLatest: true, cancelOn: 'deactivate' },
-    async (params) => {
-      let query = {
-        page: {
-          number: params.page,
-          size: params.size,
-        },
-        include: [
-          'publisher',
-          'creator',
-          'users',
-          'publisher.classification',
-          'relevant-administrative-units',
-          'linked-concept',
-        ].join(','),
-      };
+  deactivate() {
+    this.loadProcessesTask.cancelAll();
+  }
 
-      if (params.sort) {
-        const isDescending = params.sort.startsWith('-');
+  loadProcessesTask = task({ keepLatest: true }, async (params) => {
+    let query = {
+      page: {
+        number: params.page,
+        size: params.size,
+      },
+      include: [
+        'publisher',
+        'creator',
+        'users',
+        'publisher.classification',
+        'relevant-administrative-units',
+        'linked-concept',
+      ].join(','),
+    };
 
-        let fieldName = isDescending ? params.sort.substring(1) : params.sort;
+    if (params.sort) {
+      const isDescending = params.sort.startsWith('-');
 
-        if (fieldName === 'organization') fieldName = 'publisher.name';
-        else if (fieldName === 'classification')
-          fieldName = 'publisher.classification.label';
+      let fieldName = isDescending ? params.sort.substring(1) : params.sort;
 
-        let sortValue = `:no-case:${fieldName}`;
-        if (isDescending) sortValue = `-${sortValue}`;
+      if (fieldName === 'organization') fieldName = 'publisher.name';
+      else if (fieldName === 'classification')
+        fieldName = 'publisher.classification.label';
 
-        query.sort = sortValue;
-      }
+      let sortValue = `:no-case:${fieldName}`;
+      if (isDescending) sortValue = `-${sortValue}`;
 
-      if (params.title) {
-        query['filter[:or:][title]'] = params.title;
-        query['filter[:or:][description]'] = params.title;
-      }
+      query.sort = sortValue;
+    }
 
-      if (params.modifiedSince) {
-        query['filter[:gte:modified]'] = params.modifiedSince;
-      }
+    if (params.title) {
+      query['filter[:or:][title]'] = params.title;
+      query['filter[:or:][description]'] = params.title;
+    }
 
-      if (params.classifications) {
-        query['filter[relevant-administrative-units][:id:]'] =
-          params.classifications;
-      }
+    if (params.modifiedSince) {
+      query['filter[:gte:modified]'] = params.modifiedSince;
+    }
 
-      if (params.group) query['filter[publisher][:exact:name]'] = params.group;
-      if (params.creator)
-        query['filter[creator][:exact:name]'] = params.creator;
+    if (params.classifications) {
+      query['filter[relevant-administrative-units][:id:]'] =
+        params.classifications;
+    }
 
-      if (params.blueprint) {
-        query['filter[is-blueprint]'] = params.blueprint;
-      }
+    if (params.group) query['filter[publisher][:exact:name]'] = params.group;
+    if (params.creator) query['filter[creator][:exact:name]'] = params.creator;
 
-      if (params.ipdcProducts) {
-        query['filter[ipdc-products][:id:]'] = params.ipdcProducts;
-      }
+    if (params.blueprint) {
+      query['filter[is-blueprint]'] = params.blueprint;
+    }
 
-      query['filter[:not:status]'] = ENV.resourceStates.archived;
-      query['filter[:not:is-versioned-resource]'] = true;
+    if (params.ipdcProducts) {
+      query['filter[ipdc-products][:id:]'] = params.ipdcProducts;
+    }
 
-      return await this.store.query('process', query);
-    },
-  );
+    query['filter[:not:status]'] = ENV.resourceStates.archived;
+    query['filter[:not:is-versioned-resource]'] = true;
+
+    return await this.store.query('process', query);
+  });
 }

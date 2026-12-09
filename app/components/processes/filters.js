@@ -12,7 +12,7 @@ export default class ProcessesFilters extends Component {
   }
 
   get title() {
-    return this.query.title ?? '';
+    return this.query.title;
   }
 
   get modifiedSince() {
@@ -28,11 +28,11 @@ export default class ProcessesFilters extends Component {
   }
 
   get group() {
-    return this.query.group ?? '';
+    return this.query.group;
   }
 
   get creator() {
-    return this.query.creator ?? '';
+    return this.query.creator;
   }
 
   get blueprint() {

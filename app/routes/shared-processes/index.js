@@ -31,8 +31,11 @@ export default class SharedProcessesIndexRoute extends Route {
     };
   }
 
-  @keepLatestTask({ cancelOn: 'deactivate' })
-  *loadProcessesTask(params) {
+  deactivate() {
+    this.loadProcessesTask.cancelAll();
+  }
+
+  loadProcessesTask = keepLatestTask({}, async (params) => {
     let query = {
       page: {
         number: params.page,
@@ -60,8 +63,8 @@ export default class SharedProcessesIndexRoute extends Route {
     query['filter[:not:status]'] = ENV.resourceStates.archived;
     query['filter[:not:is-versioned-resource]'] = true;
 
-    return yield this.store.query('process', query);
-  }
+    return await this.store.query('process', query);
+  });
 
   setupController(controller) {
     super.setupController(...arguments);

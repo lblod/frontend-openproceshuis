@@ -6,11 +6,10 @@ import ENV from 'frontend-openproceshuis/config/environment';
 export default class ProcessSelectByTitleComponent extends Component {
   @service store;
 
-  @restartableTask
-  *loadProcessesTask(searchParams = '') {
+  loadProcessesTask = restartableTask(async (searchParams = '') => {
     if (!searchParams?.trim()) return;
 
-    yield timeout(200);
+    await timeout(200);
 
     const query = {
       filter: {
@@ -25,10 +24,10 @@ export default class ProcessSelectByTitleComponent extends Component {
       query['filter[:or:][users][id]'] = this.args.publisher;
     }
 
-    const result = yield this.store.query('process', query);
+    const result = await this.store.query('process', query);
 
     if (result) {
       return [...[searchParams], ...new Set(result.map((r) => r.title))];
     }
-  }
+  });
 }

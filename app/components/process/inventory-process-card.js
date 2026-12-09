@@ -87,11 +87,10 @@ export default class ProcessInventoryProcessCard extends Component {
     );
   }
 
-  @dropTask
-  *updateModel(event) {
+  updateModel = dropTask(async (event) => {
     event.preventDefault();
     try {
-      yield this.args.process.save();
+      await this.args.process.save();
       this.edit = false;
       this.toaster.success('Proces succesvol bijgewerkt', 'Gelukt!', {
         timeOut: 5000,
@@ -102,7 +101,7 @@ export default class ProcessInventoryProcessCard extends Component {
       this.toaster.error(errorMessage, 'Fout');
       this.resetModel();
     }
-  }
+  });
 
   fetchInventoryProcess = task(
     { restartable: true },
