@@ -7,6 +7,7 @@
     @hideText={{true}}
     @disabled={{not this.hasFiles}}
     @loading={{this.downloadFiles.isRunning}}
+    @loadingMessage="Bezig met downloaden"
     {{on "click" (perform this.downloadFiles)}}
   >
     {{this.buttonLabel}}
@@ -18,6 +19,7 @@
     class="border-radius"
     @disabled={{not this.hasFiles}}
     @loading={{this.downloadFiles.isRunning}}
+    @loadingMessage="Bezig met downloaden"
     {{on "click" (perform this.downloadFiles)}}
   >
     {{this.buttonLabel}}

@@ -1,6 +1,6 @@
 <div class="inventory-domain-tables">
   {{#if this.fetchDomains.isRunning}}
-    <AuLoader @hideMessage={{true}} />
+    <AuLoader @hideMessage={{true}}>Aan het laden</AuLoader>
   {{else}}
     {{#each this.domains as |domain|}}
       <div>

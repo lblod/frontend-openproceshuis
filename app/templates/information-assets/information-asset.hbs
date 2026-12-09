@@ -49,6 +49,7 @@
               @skin="primary"
               @icon="check"
               @loading={{this.saveChanges.isRunning}}
+              @loadingMessage="Bezig met opslaan"
               {{on "click" (perform this.saveChanges)}}
               @disabled={{not this.formIsValid}}
             >Opslaan</AuButton>

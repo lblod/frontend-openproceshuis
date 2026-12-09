@@ -19,7 +19,7 @@
     }}
   >
     {{#if this.isLoading}}
-      <AuLoader />
+      <AuLoader @hideMessage={{true}}>Aan het laden</AuLoader>
     {{else}}
       <AuButtonGroup
         @inline="true"
