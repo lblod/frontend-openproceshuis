@@ -39,6 +39,7 @@
     "@glimmer/component": "^1.1.2",
     "@glimmer/tracking": "^1.1.2",
     "@lblod/ember-acmidm-login": "^2.0.0",
+    "@lblod/ember-advanced-table": "^0.0.0",
     "@lblod/ember-mock-login": "^0.13.0",
     "@triply/yasgui": "^4.2.20",
     "broccoli-asset-rev": "^3.0.0",
@@ -124,7 +125,6 @@
   },
   "dependencies": {
     "@benedicte/html-diff": "^0.1.0",
-    "@lblod/ember-advanced-table": "file:.yalc/@lblod/ember-advanced-table",
     "bpmn-js": "^16.3.2",
     "client-zip": "^2.4.5",
     "file-saver": "^2.0.5",
