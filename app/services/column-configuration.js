@@ -57,7 +57,7 @@ export default class ColumnConfigurationService extends Service {
       [...this.fields].sort(byDefaultOrder).map((field, index) => {
         return {
           key: field.key,
-          isFixed: false,
+          isFixed: isFixedField(field),
           isSelected: Boolean(field.isDefault),
           position: index,
         };

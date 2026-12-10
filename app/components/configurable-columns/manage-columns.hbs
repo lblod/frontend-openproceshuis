@@ -23,6 +23,10 @@
     <div class="au-o-grid__item au-u-1-2">
       <AuHeading @level="3" @skin="6" class="au-u-margin-bottom-tiny">Vaste
         kolom</AuHeading>
+      {{#unless this.canEditFixedColumn}}
+        <p class="au-u-muted au-u-margin-bottom-tiny">De vaste kolom kan niet
+          aangepast worden.</p>
+      {{/unless}}
       {{#each this.fixedColumns as |column|}}
         <div
           class="au-u-flex au-u-flex--vertical-center au-u-flex--between au-u-padding-tiny au-u-padding-left au-u-margin-bottom-tiny au-u-background-gray-200 cc-draggable-field-container"
@@ -33,25 +37,29 @@
             <p>{{column.label}}</p>
             <ConfigurableColumns::HelpTooltip @text={{column.helpText}} />
           </div>
-          {{#unless column.isAttached}}
-            <AuTooltip @placement="top" as |tooltip|>
-              <AuButton
-                @icon="table-row-start-add"
-                @hideText={{true}}
-                @skin="link"
-                class="color--gray"
-                {{on "click" (fn this.unpinColumn column.key)}}
-                {{tooltip.target}}
-              >Kolom losmaken</AuButton>
-              <tooltip.Content>
-                <p>Verplaats deze kolom naar de meescrollende kolommen.</p>
-              </tooltip.Content>
-            </AuTooltip>
-          {{/unless}}
+          {{#if this.canEditFixedColumn}}
+            {{#unless column.isAttached}}
+              <AuTooltip @placement="top" as |tooltip|>
+                <AuButton
+                  @icon="table-row-start-add"
+                  @hideText={{true}}
+                  @skin="link"
+                  class="color--gray"
+                  {{on "click" (fn this.unpinColumn column.key)}}
+                  {{tooltip.target}}
+                >Kolom losmaken</AuButton>
+                <tooltip.Content>
+                  <p>Verplaats deze kolom naar de meescrollende kolommen.</p>
+                </tooltip.Content>
+              </AuTooltip>
+            {{/unless}}
+          {{/if}}
         </div>
       {{else}}
-        <p class="au-u-muted au-u-margin-bottom-tiny">Er is geen vaste kolom
-          geselecteerd.</p>
+        {{#if this.canEditFixedColumn}}
+          <p class="au-u-muted au-u-margin-bottom-tiny">Er is geen vaste kolom
+            geselecteerd.</p>
+        {{/if}}
       {{/each}}
     </div>
     <div class="au-o-grid__item au-u-1-2">
@@ -82,19 +90,21 @@
               <div
                 class="au-u-flex au-u-flex--vertical-center au-u-flex--spaced-tiny"
               >
-                <AuTooltip @placement="top" as |tooltip|>
-                  <AuButton
-                    @icon="table-column-start-add"
-                    @hideText={{true}}
-                    @skin="link"
-                    class="color--gray"
-                    {{on "click" (fn this.pinColumn column.key)}}
-                    {{tooltip.target}}
-                  >Kolom vastzetten</AuButton>
-                  <tooltip.Content>
-                    <p>Zet deze kolom vast vooraan de tabel.</p>
-                  </tooltip.Content>
-                </AuTooltip>
+                {{#if this.canEditFixedColumn}}
+                  <AuTooltip @placement="top" as |tooltip|>
+                    <AuButton
+                      @icon="table-column-start-add"
+                      @hideText={{true}}
+                      @skin="link"
+                      class="color--gray"
+                      {{on "click" (fn this.pinColumn column.key)}}
+                      {{tooltip.target}}
+                    >Kolom vastzetten</AuButton>
+                    <tooltip.Content>
+                      <p>Zet deze kolom vast vooraan de tabel.</p>
+                    </tooltip.Content>
+                  </AuTooltip>
+                {{/if}}
                 <AuTooltip @placement="top" as |tooltip|>
                   <AuButton
                     @icon="cross"
