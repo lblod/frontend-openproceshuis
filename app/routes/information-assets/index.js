@@ -64,36 +64,37 @@ export default class InformationAssetsIndexRoute extends Route {
     };
   }
 
-  loadInformationAssetsTask = task(
-    { keepLatest: true, cancelOn: 'deactivate' },
-    async (params) => {
-      const query = {
-        page: {
-          number: params.page ?? 0,
-          size: params.size ?? 20,
-        },
-        include: 'creator',
-        filter: {
-          ':has:versions': true,
-          ':not:status': ENV.resourceStates.archived,
-        },
-        sort: normalizeSort(params.sort),
-      };
+  deactivate() {
+    this.loadInformationAssetsTask.cancelAll();
+  }
 
-      Object.entries(FILTER_PARAM_TO_QUERY_KEY).forEach(([param, queryKey]) => {
-        if (hasFilterValue(params[param])) {
-          if (param === 'title') {
-            query['filter[:or:][title]'] = params[param];
-            query['filter[:or:][description]'] = params[param];
-          } else {
-            query[queryKey] = params[param];
-          }
+  loadInformationAssetsTask = task({ keepLatest: true }, async (params) => {
+    const query = {
+      page: {
+        number: params.page ?? 0,
+        size: params.size ?? 20,
+      },
+      include: 'creator',
+      filter: {
+        ':has:versions': true,
+        ':not:status': ENV.resourceStates.archived,
+      },
+      sort: normalizeSort(params.sort),
+    };
+
+    Object.entries(FILTER_PARAM_TO_QUERY_KEY).forEach(([param, queryKey]) => {
+      if (hasFilterValue(params[param])) {
+        if (param === 'title') {
+          query['filter[:or:][title]'] = params[param];
+          query['filter[:or:][description]'] = params[param];
+        } else {
+          query[queryKey] = params[param];
         }
-      });
+      }
+    });
 
-      return this.store.query('information-asset', query);
-    },
-  );
+    return this.store.query('information-asset', query);
+  });
 
   @action
   refreshModel() {

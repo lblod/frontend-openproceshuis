@@ -10,7 +10,7 @@
   </div>
 
   {{#if this.searchFile.isRunning}}
-    <AuLoader />
+    <AuLoader @hideMessage={{true}}>Aan het laden</AuLoader>
   {{/if}}
   {{#if
     (and

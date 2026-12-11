@@ -210,32 +210,30 @@ export default class FileUploadModalComponent extends Component {
     }
   }
 
-  @task
-  *detectSensitiveData(file) {
+  detectSensitiveData = task(async (file) => {
     const formData = new FormData();
     formData.append('file', file);
-    const response = yield this.api.fetch('/anonymization/bpmn/identify', {
+    const response = await this.api.fetch('/anonymization/bpmn/identify', {
       method: 'POST',
       body: formData,
     });
-    const sensitiveDataResults = yield response.json();
+    const sensitiveDataResults = await response.json();
     return sensitiveDataResults;
-  }
+  });
 
-  @task
-  *maskSensitiveData() {
+  maskSensitiveData = task(async () => {
     const originalFileWrapper = this.queue.files[0];
 
     const formData = new FormData();
     formData.append('file', originalFileWrapper.file, originalFileWrapper.name);
     formData.append('pointers', JSON.stringify(this.sensitiveDataToAnonymize));
 
-    const response = yield this.api.fetch('/anonymization/bpmn/anonymize', {
+    const response = await this.api.fetch('/anonymization/bpmn/anonymize', {
       method: 'POST',
       body: formData,
     });
 
-    const maskedFileWrapper = UploadFile.fromBlob(yield response.blob());
+    const maskedFileWrapper = UploadFile.fromBlob(await response.blob());
     maskedFileWrapper.name = originalFileWrapper.name;
 
     this.removeFileFromQueue(originalFileWrapper);
@@ -247,8 +245,8 @@ export default class FileUploadModalComponent extends Component {
     this.preview = undefined;
     this.showDropzone = true;
 
-    yield this.processFile.perform(maskedFileWrapper);
-  }
+    await this.processFile.perform(maskedFileWrapper);
+  });
 
   @action
   closeModal() {

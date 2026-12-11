@@ -109,6 +109,7 @@
         @skin="primary"
         {{on "click" (perform this.updateModel)}}
         @loading={{this.updateModel.isRunning}}
+        @loadingMessage="Bezig met opslaan"
         @disabled={{not this.validForm}}
       >Opslaan</AuButton>
     </AuButtonGroup>

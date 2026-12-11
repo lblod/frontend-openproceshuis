@@ -10,8 +10,7 @@ export default class ProcessSelectByGroupComponent extends Component {
 
   @tracked groups = A([]);
 
-  @restartableTask
-  *loadGroupsTask() {
+  loadGroupsTask = restartableTask(async () => {
     const processQuery = {
       'filter[:not:status]': ENV.resourceStates.archived,
       'filter[:not:is-versioned-resource]': true,
@@ -26,7 +25,7 @@ export default class ProcessSelectByGroupComponent extends Component {
         this.args.classifications;
     }
 
-    const processes = yield this.store.query('process', processQuery);
+    const processes = await this.store.query('process', processQuery);
 
     const groupIds = new Set();
 
@@ -44,8 +43,8 @@ export default class ProcessSelectByGroupComponent extends Component {
       sort: ':no-case:name',
     };
 
-    const result = yield this.store.query('group', groupQuery);
+    const result = await this.store.query('group', groupQuery);
     this.groups.clear();
     this.groups.pushObjects([...new Set(result.map((r) => r.name))]);
-  }
+  });
 }

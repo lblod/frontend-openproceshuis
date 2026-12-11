@@ -14,6 +14,7 @@
             @skin="primary"
             type="submit"
             @loading={{this.updateModel.isRunning}}
+            @loadingMessage="Bezig met bewaren"
             @disabled={{or
               this.updateModel.isRunning
               (not this.linkedBlueprintsChanged)

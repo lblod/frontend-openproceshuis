@@ -35,14 +35,14 @@ export default class ProcessesIndexController extends Controller {
   @tracked page = 0;
   @tracked size = 20;
   @tracked sort = 'title';
-  @tracked title = '';
+  @tracked title = undefined;
   @tracked modifiedSince = undefined;
   @tracked classifications = undefined;
   @tracked selectedClassifications = undefined;
   @tracked selectedIpdcProducts = undefined;
   @tracked ipdcProducts = undefined;
-  @tracked group = '';
-  @tracked creator = '';
+  @tracked group = undefined;
+  @tracked creator = undefined;
   @tracked blueprint = false;
 
   @tracked isConfigureColumnsOpen = false;
