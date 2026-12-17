@@ -11,6 +11,7 @@
     class="bpmn-container au-u-margin-top-small {{@modalClass}}"
     {{this.bpmnViewer
       diagram=@diagram
+      markedElementIds=@markedElementIds
       onBpmnLoaded=@onBpmnLoaded
       onSvgLoaded=@onSvgLoaded
       onError=this.setError

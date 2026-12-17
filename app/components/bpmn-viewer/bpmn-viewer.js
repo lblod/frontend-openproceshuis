@@ -24,7 +24,14 @@ export default class BpmnViewerModifier extends Modifier {
   async modify(
     container,
     _,
-    { diagram, onBpmnLoaded, onSvgLoaded, onError, registerApi },
+    {
+      diagram,
+      markedElementIds,
+      onBpmnLoaded,
+      onSvgLoaded,
+      onError,
+      registerApi,
+    },
   ) {
     container.tabIndex = 0;
 
@@ -54,6 +61,7 @@ export default class BpmnViewerModifier extends Modifier {
         xml = await this.downloadXml.perform(fileId);
       }
       await this.viewer.importXML(xml);
+      this.markElements(markedElementIds);
 
       this.viewer.get('canvas').zoom('fit-viewport');
       this.disableZoomScroll();
@@ -67,6 +75,18 @@ export default class BpmnViewerModifier extends Modifier {
     } catch (err) {
       console.error('BPMN load/display error:', err);
       onError?.(true);
+    }
+  }
+
+  /** Highlight elements, e.g. the ones in which sensitive data was found. */
+  markElements(elementIds = []) {
+    const canvas = this.viewer.get('canvas');
+    const elementRegistry = this.viewer.get('elementRegistry');
+    for (const id of elementIds) {
+      // Documentation and some elements have no shape of their own
+      if (elementRegistry.get(id)) {
+        canvas.addMarker(id, 'bpmn-marked');
+      }
     }
   }
 

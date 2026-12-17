@@ -15,6 +15,16 @@
   outline: 0.2rem solid var(--au-blue-700);
 }
 
+.bpmn-marked:not(.djs-connection) .djs-visual > :first-child {
+  stroke: var(--au-red-600) !important;
+  stroke-width: 3px !important;
+}
+
+.bpmn-marked.djs-connection .djs-visual > path {
+  stroke: var(--au-red-600) !important;
+  stroke-width: 3px !important;
+}
+
 .bjs-powered-by {
   display: none;
 }
