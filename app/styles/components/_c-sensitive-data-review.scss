@@ -13,10 +13,16 @@
   height: 300px;
 }
 
+.c-sensitive-data-review__toggle,
+.c-sensitive-data-review__group {
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--au-gray-200);
+}
+
 .c-sensitive-data-review__list {
   list-style: none;
   padding: 0;
-  margin: 0.4rem 0 0;
+  margin: 0.4rem 0 0 2.4rem;
 }
 
 .c-sensitive-data-review__item {

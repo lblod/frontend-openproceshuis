@@ -51,38 +51,38 @@
           class="au-u-flex au-u-flex--between au-u-flex--vertical-center au-u-flex--wrap"
         >
           <AuHeading @level="3" @skin="5">{{review.name}}</AuHeading>
-          <AuButtonGroup @inline={{true}}>
-            <AuButton
-              @skin="link"
-              {{on "click" (fn this.selectAll review true)}}
-              data-test-select-all
-            >Alles aanvinken</AuButton>
-            <AuButton
-              @skin="link"
-              {{on "click" (fn this.selectAll review false)}}
-              data-test-select-none
-            >Alles uitvinken</AuButton>
-            <AuButton
-              @skin="link"
-              @icon={{if
-                (this.isPreviewShown review)
-                "chevron-up"
-                "chevron-down"
-              }}
-              {{on "click" (fn this.togglePreview review)}}
-            >{{if
-                (this.isPreviewShown review)
-                "Verberg diagram"
-                "Toon diagram"
-              }}</AuButton>
-          </AuButtonGroup>
+          <AuButton
+            @skin="link"
+            @icon={{if
+              (this.isPreviewShown review)
+              "chevron-up"
+              "chevron-down"
+            }}
+            {{on "click" (fn this.togglePreview review)}}
+          >{{if
+              (this.isPreviewShown review)
+              "Verberg diagram"
+              "Toon diagram"
+            }}</AuButton>
         </div>
-        <p class="au-u-muted au-u-margin-bottom-small" data-test-selected-count>
-          {{review.selected.length}}
-          van
-          {{review.results.length}}
-          aangevinkt
-        </p>
+        <div
+          class="c-sensitive-data-review__toggle au-u-margin-bottom-small"
+          data-test-select-all-file
+        >
+          <AuCheckbox
+            @checked={{this.allSelected review review.results}}
+            @indeterminate={{this.someSelected review review.results}}
+            @onChange={{fn this.setSelected review review.results}}
+          >
+            <span class="au-u-medium">Alles</span>
+            <span class="au-u-muted" data-test-selected-count>
+              ({{review.selected.length}}
+              van
+              {{review.results.length}}
+              aangevinkt)
+            </span>
+          </AuCheckbox>
+        </div>
 
         {{#if (this.isPreviewShown review)}}
           <div class="c-sensitive-data-review__preview">
@@ -94,11 +94,19 @@
         {{/if}}
 
         {{#each review.groups as |group|}}
-          <AuHeading
-            @level="4"
-            @skin="6"
-            class="au-u-margin-top-small"
-          >{{group.label}}</AuHeading>
+          <div
+            class="c-sensitive-data-review__group au-u-margin-top-small"
+            data-test-select-group={{group.entity}}
+          >
+            <AuCheckbox
+              @checked={{this.allSelected review group.results}}
+              @indeterminate={{this.someSelected review group.results}}
+              @onChange={{fn this.setSelected review group.results}}
+            >
+              <span class="au-u-h6 au-u-medium">{{group.label}}</span>
+              <span class="au-u-muted">({{group.results.length}})</span>
+            </AuCheckbox>
+          </div>
           <ul class="c-sensitive-data-review__list">
             {{#each group.results as |result|}}
               <li

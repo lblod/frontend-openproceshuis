@@ -104,7 +104,14 @@ export class SensitiveDataReview {
     return entities.map((entity) => ({
       entity,
       label: ENTITY_LABELS[entity] ?? entity,
-      results: this.results.filter((r) => r.entity === entity),
+      results: this.results
+        .filter((r) => r.entity === entity)
+        .sort((a, b) =>
+          a.match.localeCompare(b.match, 'nl', {
+            sensitivity: 'base',
+            numeric: true,
+          }),
+        ),
     }));
   }
 
@@ -123,7 +130,20 @@ export class SensitiveDataReview {
   }
 
   selectAll(checked) {
-    this.selected = checked ? [...this.results] : [];
+    this.setSelected(this.results, checked);
+  }
+
+  /** 'all', 'none' or 'some': how many of the given results are ticked. */
+  selectionState(results) {
+    const count = results.filter((r) => this.selected.includes(r)).length;
+    if (count === 0) return 'none';
+    return count === results.length ? 'all' : 'some';
+  }
+
+  /** Tick or untick the given results, leaving the others as they are. */
+  setSelected(results, checked) {
+    const others = this.selected.filter((r) => !results.includes(r));
+    this.selected = checked ? [...others, ...results] : others;
     this.maskedFileWrapper = null;
   }
 }

@@ -45,8 +45,12 @@ export default class WizardSensitiveDataReview extends Component {
     review.toggle(result, checked);
   }
 
+  allSelected = (review, results) => review.selectionState(results) === 'all';
+
+  someSelected = (review, results) => review.selectionState(results) === 'some';
+
   @action
-  selectAll(review, checked) {
-    review.selectAll(checked);
+  setSelected(review, results, checked) {
+    review.setSelected(results, checked);
   }
 }

@@ -60,7 +60,7 @@ module(
 
       assert.dom('[data-test-sensitive-data-file="proces.bpmn"]').exists();
       assert.dom('[data-test-sensitive-data-item]').exists({ count: 2 });
-      assert.dom('[data-test-selected-count]').hasText('2 van 2 aangevinkt');
+      assert.dom('[data-test-selected-count]').hasText('(2 van 2 aangevinkt)');
       assert
         .dom('[data-test-sensitive-data-item="Lotte Peeters"]')
         .includesText('Taak')
@@ -71,20 +71,30 @@ module(
       assert
         .dom('[data-test-sensitive-data-item="lotte@example.org"] mark')
         .hasText('lotte@example.org');
-      assert.dom('input[type="checkbox"]:checked').exists({ count: 2 });
+      // the file, both groups and both items
+      assert.dom('input[type="checkbox"]:checked').exists({ count: 5 });
       assert.dom('[data-test-sensitive-data-failed]').doesNotExist();
     });
 
     test('ticking and unticking updates the selection', async function (assert) {
-      const review = new SensitiveDataReview(
-        { name: 'proces.bpmn' },
-        XML,
-        results(),
-      );
+      const review = new SensitiveDataReview({ name: 'proces.bpmn' }, XML, [
+        ...results(),
+        { ...results()[0], match: 'Ann Claes', occurrences: 1 },
+      ]);
       this.reviews = [review];
 
       await render(
         hbs`<Wizard::SensitiveDataReview @reviews={{this.reviews}} />`,
+      );
+      const fileBox = '[data-test-select-all-file] input';
+      const namesBox = '[data-test-select-group="PERSON"] input';
+
+      assert.deepEqual(
+        [
+          ...this.element.querySelectorAll('[data-test-sensitive-data-item]'),
+        ].map((el) => el.dataset.testSensitiveDataItem),
+        ['Ann Claes', 'Lotte Peeters', 'lotte@example.org'],
+        'alphabetically within each group',
       );
 
       await click(
@@ -94,15 +104,37 @@ module(
         review.rejected.map((r) => r.match),
         ['Lotte Peeters'],
       );
-      assert.dom('[data-test-selected-count]').hasText('1 van 2 aangevinkt');
+      assert.dom('[data-test-selected-count]').hasText('(2 van 3 aangevinkt)');
+      assert.dom(fileBox).isNotChecked();
+      assert.dom(fileBox).hasProperty('indeterminate', true);
+      assert.dom(namesBox).hasProperty('indeterminate', true);
 
-      await click('[data-test-select-none]');
+      await click(namesBox);
+      assert.deepEqual(
+        review.selected.map((r) => r.match),
+        ['lotte@example.org', 'Ann Claes', 'Lotte Peeters'],
+        'ticking a partly ticked group ticks all of it',
+      );
+      assert.dom(namesBox).isChecked();
+
+      await click(namesBox);
+      assert.deepEqual(
+        review.selected.map((r) => r.match),
+        ['lotte@example.org'],
+        'only the names are unticked',
+      );
+      assert.dom(namesBox).isNotChecked();
+      assert.dom(namesBox).hasProperty('indeterminate', false);
+      assert.dom(fileBox).hasProperty('indeterminate', true);
+
+      await click(fileBox);
+      assert.strictEqual(review.selected.length, 3);
+      assert.dom(fileBox).isChecked();
+      assert.dom(fileBox).hasProperty('indeterminate', false);
+
+      await click(fileBox);
       assert.false(review.hasSelection);
       assert.dom('input[type="checkbox"]:checked').doesNotExist();
-
-      await click('[data-test-select-all]');
-      assert.strictEqual(review.selected.length, 2);
-      assert.dom('input[type="checkbox"]:checked').exists({ count: 2 });
     });
 
     test('it warns about files that could not be checked', async function (assert) {

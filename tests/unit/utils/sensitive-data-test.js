@@ -92,4 +92,43 @@ module('Unit | Utility | sensitive-data', function () {
     assert.false(isBpmnFileWrapper({ name: 'proces.vsdx' }));
     assert.notOk(isBpmnFileWrapper(undefined));
   });
+
+  test('results are sorted alphabetically within a group', function (assert) {
+    const review = new SensitiveDataReview({ name: 'a.bpmn' }, '', [
+      { id: 'a', entity: 'PERSON', match: 'tom Claes' },
+      { id: 'b', entity: 'PERSON', match: 'Émile Dubois' },
+      { id: 'c', entity: 'PERSON', match: 'Ann Peeters' },
+      { id: 'd', entity: 'PHONE_NUMBER', match: '0478 10' },
+      { id: 'e', entity: 'PHONE_NUMBER', match: '0478 9' },
+    ]);
+
+    assert.deepEqual(
+      review.groups.map((group) => group.results.map((r) => r.match)),
+      [
+        ['Ann Peeters', 'Émile Dubois', 'tom Claes'],
+        ['0478 9', '0478 10'],
+      ],
+    );
+  });
+
+  test('selectionState and setSelected work on a part of the results', function (assert) {
+    const review = new SensitiveDataReview({ name: 'a.bpmn' }, '', results);
+    const names = review.groups[0].results;
+    review.maskedFileWrapper = {};
+
+    assert.strictEqual(review.selectionState(names), 'all');
+
+    review.setSelected(names, false);
+    assert.strictEqual(review.selectionState(names), 'none');
+    assert.strictEqual(review.selectionState(review.results), 'some');
+    assert.strictEqual(review.selected.length, 2, 'the others stay ticked');
+    assert.strictEqual(review.maskedFileWrapper, null);
+
+    review.toggle(names[0], true);
+    assert.strictEqual(review.selectionState(names), 'some');
+
+    review.setSelected(names, true);
+    assert.strictEqual(review.selectionState(review.results), 'all');
+    assert.strictEqual(review.selected.length, 4, 'no result is ticked twice');
+  });
 });
