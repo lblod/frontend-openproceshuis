@@ -98,9 +98,15 @@
         {{#if this.activeStep.nextStepButtonLabel}}
           <AuButton
             class="border-radius"
-            @loading={{this.executeCurrentStepActionAsTask.isRunning}}
+            @loading={{or
+              this.executeCurrentStepActionAsTask.isRunning
+              this.isGoingToNextStep
+            }}
             {{on "click" this.nextStep}}
-            @disabled={{not this.activeStep.canGoToNextStep}}
+            @disabled={{or
+              (not this.activeStep.canGoToNextStep)
+              this.isGoingToNextStep
+            }}
           >
             {{this.activeStep.nextStepButtonLabel}}
           </AuButton>

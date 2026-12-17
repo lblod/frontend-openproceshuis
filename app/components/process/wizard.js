@@ -25,6 +25,7 @@ export default class ProcessWizard extends Component {
   @service sensitiveData;
 
   @tracked activeStepIndex = 0;
+  @tracked isGoingToNextStep = false;
 
   @tracked process = null;
   @tracked files = [];
@@ -97,6 +98,19 @@ export default class ProcessWizard extends Component {
 
   @action
   async nextStep() {
+    // Ignore clicks while the previous one is still being handled
+    if (this.isGoingToNextStep) {
+      return null;
+    }
+    this.isGoingToNextStep = true;
+    try {
+      return await this.goToNextStep();
+    } finally {
+      this.isGoingToNextStep = false;
+    }
+  }
+
+  async goToNextStep() {
     if (!this.steps[this.activeStepIndex].canGoToNextStep) {
       return null;
     }
@@ -120,9 +134,13 @@ export default class ProcessWizard extends Component {
     } catch (error) {
       if (!didCancel(error)) throw error;
     }
-    // A step with nothing to show after its action, moves on by itself
-    if (this.activeStep?.isSkippedAfterAction) {
-      await this.nextStep();
+    // A step with nothing to show after its action moves on by itself, unless the action
+    // already sent the user elsewhere
+    if (
+      this.activeStepIndex === nextStepIndex &&
+      this.activeStep?.isSkippedAfterAction
+    ) {
+      await this.goToNextStep();
     }
   }
 
@@ -181,7 +199,7 @@ export default class ProcessWizard extends Component {
           WizardAction.REPLACE_DIAGRAMS,
           WizardAction.CHANGE_MAIN_PROCESS,
         ].includes(this.currentAction),
-        action: async () => await this.uploadFiles(this.fileWrappers),
+        action: async () => await this.uploadFiles(this.fileWrappersToUpload),
         canGoToNextStep: this.mainProcessFile,
         nextStepButtonLabel: this.args.process
           ? 'Aanpassen'
@@ -346,8 +364,12 @@ export default class ProcessWizard extends Component {
     } finally {
       this.loadingMessage = null;
     }
+    return true;
+  }
 
-    this.fileWrappers = this.fileWrappers.map((fileWrapper) => {
+  /** The selected files, with the anonymized version of each reviewed file with ticked items. */
+  get fileWrappersToUpload() {
+    return this.fileWrappers.map((fileWrapper) => {
       const review = this.sensitiveDataReviews.find(
         (r) => r.fileWrapper === fileWrapper,
       );
@@ -355,7 +377,6 @@ export default class ProcessWizard extends Component {
         ? review.maskedFileWrapper
         : fileWrapper;
     });
-    return true;
   }
 
   @action
@@ -508,7 +529,14 @@ export default class ProcessWizard extends Component {
       this.loadingMessage =
         'Oeps, hier liep iets mis. We brengen je terug naar de vorige stap';
       await timeout(500);
-      this.activeStepIndex = this.activeStepIndex - 1;
+      // Back to an empty file selection, as the selection step shows it
+      this.fileWrappers = [];
+      this.libraryFiles = [];
+      this.sensitiveDataReviews = [];
+      this.sensitiveDataFailedFiles = [];
+      this.activeStepIndex = this.steps.findIndex(
+        (step) => step.step === this.wizardStep.UPLOAD_FILES,
+      );
       this.loadingMessage = null;
       return;
     }
@@ -644,7 +672,7 @@ export default class ProcessWizard extends Component {
 
   async uploadAndAddFilesToList() {
     this.successMessage = null;
-    await this.uploadFiles(this.fileWrappers);
+    await this.uploadFiles(this.fileWrappersToUpload);
     if (this.files.length === 0) return;
 
     const existingItems = Array.from(this.args.diagramList.diagrams);

@@ -196,6 +196,7 @@ export const ERROR_CODES = {
   'oph.piiInvalidBpmn': 'geen geldig BPMN-bestand',
   'oph.piiDetectionFailed': 'het zoeken naar persoonsgegevens is mislukt',
   'oph.piiAnonymizationFailed': 'het anonimiseren is mislukt',
+  'oph.piiFileTooLarge': 'het bestand is te groot om te controleren',
 };
 
 export const getMessageForErrorCode = (key) => ERROR_CODES[key] ?? key;

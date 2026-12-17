@@ -1,5 +1,15 @@
 import Service from '@ember/service';
 
+// Only what the service needs to find a result again; keeps the request small
+const toPointer = ({ id, location, start, end, match, entity }) => ({
+  id,
+  location,
+  start,
+  end,
+  match,
+  entity,
+});
+
 /**
  * Talks to the anonymization service, which finds personal data in BPMN files and masks the
  * items a user approves. Errors are thrown (with the service's error code, if any) so the
@@ -17,8 +27,8 @@ export default class SensitiveDataService extends Service {
   async anonymize(file, fileName, approved, rejected) {
     const formData = new FormData();
     formData.append('file', file, fileName);
-    formData.append('pointers', JSON.stringify(approved));
-    formData.append('rejected', JSON.stringify(rejected));
+    formData.append('pointers', JSON.stringify(approved.map(toPointer)));
+    formData.append('rejected', JSON.stringify(rejected.map(toPointer)));
     const response = await this.#post(
       '/anonymization/bpmn/anonymize',
       formData,
