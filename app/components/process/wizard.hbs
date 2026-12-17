@@ -37,6 +37,18 @@
           />
         </div>
       {{/if}}
+      {{#if
+        (and
+          (eq this.activeStep.step this.wizardStep.REVIEW_SENSITIVE_DATA)
+          (not this.loadingMessage)
+        )
+      }}
+        <Wizard::SensitiveDataReview
+          @reviews={{this.sensitiveDataReviews}}
+          @failedFiles={{this.sensitiveDataFailedFiles}}
+          @anonymizationError={{this.anonymizationError}}
+        />
+      {{/if}}
       {{#if (eq this.activeStep.step this.wizardStep.SELECT_MAIN_PROCESS)}}
         {{#if this.areFilesCreated}}
           <AuLabel @required={{true}} class="au-u-margin-top">Selecteer het

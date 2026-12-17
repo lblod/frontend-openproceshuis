@@ -1,0 +1,135 @@
+<div class="c-sensitive-data-review" data-test-sensitive-data-review>
+  {{#if this.failedFiles.length}}
+    <AuAlert
+      @skin="warning"
+      @icon="alert-triangle"
+      @size="small"
+      @closable={{false}}
+      @title="Niet alle bestanden konden gecontroleerd worden"
+      data-test-sensitive-data-failed
+    >
+      <p>
+        Voor deze bestanden kon niet nagegaan worden of er persoonsgegevens in
+        staan. Je kan verdergaan, maar dan worden ze ongewijzigd opgeladen.
+      </p>
+      <ul>
+        {{#each this.failedFiles as |failed|}}
+          <li>{{failed.name}}{{#if failed.reason}}
+              ({{failed.reason}}){{/if}}</li>
+        {{/each}}
+      </ul>
+    </AuAlert>
+  {{/if}}
+
+  {{#if @anonymizationError}}
+    <AuAlert
+      @skin="error"
+      @icon="alert-triangle"
+      @size="small"
+      @closable={{false}}
+      data-test-sensitive-data-error
+    >
+      {{@anonymizationError}}
+    </AuAlert>
+  {{/if}}
+
+  {{#if this.reviews.length}}
+    <AuHelpText class="au-u-margin-bottom-small">
+      Door bestanden op te laden in Open Proces Huis deel je ze buiten jouw
+      lokaal bestuur. We vonden mogelijk persoonsgegevens. Vink aan wat je wilt
+      anonimiseren: een aangevinkte waarde wordt overal in het diagram vervangen
+      door
+      {{this.mask}}. Anonimiseren is niet verplicht.
+    </AuHelpText>
+
+    {{#each this.reviews as |review|}}
+      <section
+        class="c-sensitive-data-review__file"
+        data-test-sensitive-data-file={{review.name}}
+      >
+        <div
+          class="au-u-flex au-u-flex--between au-u-flex--vertical-center au-u-flex--wrap"
+        >
+          <AuHeading @level="3" @skin="5">{{review.name}}</AuHeading>
+          <AuButtonGroup @inline={{true}}>
+            <AuButton
+              @skin="link"
+              {{on "click" (fn this.selectAll review true)}}
+              data-test-select-all
+            >Alles aanvinken</AuButton>
+            <AuButton
+              @skin="link"
+              {{on "click" (fn this.selectAll review false)}}
+              data-test-select-none
+            >Alles uitvinken</AuButton>
+            <AuButton
+              @skin="link"
+              @icon={{if
+                (this.isPreviewShown review)
+                "chevron-up"
+                "chevron-down"
+              }}
+              {{on "click" (fn this.togglePreview review)}}
+            >{{if
+                (this.isPreviewShown review)
+                "Verberg diagram"
+                "Toon diagram"
+              }}</AuButton>
+          </AuButtonGroup>
+        </div>
+        <p class="au-u-muted au-u-margin-bottom-small" data-test-selected-count>
+          {{review.selected.length}}
+          van
+          {{review.results.length}}
+          aangevinkt
+        </p>
+
+        {{#if (this.isPreviewShown review)}}
+          <div class="c-sensitive-data-review__preview">
+            <BpmnViewer
+              @diagram={{review.xml}}
+              @markedElementIds={{review.markedElementIds}}
+            />
+          </div>
+        {{/if}}
+
+        {{#each review.groups as |group|}}
+          <AuHeading
+            @level="4"
+            @skin="6"
+            class="au-u-margin-top-small"
+          >{{group.label}}</AuHeading>
+          <ul class="c-sensitive-data-review__list">
+            {{#each group.results as |result|}}
+              <li
+                class="c-sensitive-data-review__item"
+                data-test-sensitive-data-item={{result.match}}
+              >
+                <AuCheckbox
+                  @checked={{includes result review.selected}}
+                  @onChange={{fn this.toggle review result}}
+                >
+                  <span class="au-u-medium">{{result.match}}</span>
+                </AuCheckbox>
+                <p class="c-sensitive-data-review__meta">
+                  {{this.describeLocation result}}
+                  {{#if (gt result.occurrences 1)}}
+                    · komt
+                    {{result.occurrences}}
+                    keer voor
+                  {{/if}}
+                </p>
+                {{#if result.context}}
+                  <p class="c-sensitive-data-review__context">
+                    {{result.context.before}}<mark
+                    >{{result.match}}</mark>{{result.context.after}}
+                  </p>
+                {{/if}}
+              </li>
+            {{/each}}
+          </ul>
+        {{/each}}
+      </section>
+    {{/each}}
+  {{/if}}
+</div>

@@ -191,6 +191,11 @@ export const ERROR_CODES = {
       },
     )}`,
   ),
+  // Anonymization service
+  'oph.piiInvalidRequest': 'ongeldige aanvraag',
+  'oph.piiInvalidBpmn': 'geen geldig BPMN-bestand',
+  'oph.piiDetectionFailed': 'het zoeken naar persoonsgegevens is mislukt',
+  'oph.piiAnonymizationFailed': 'het anonimiseren is mislukt',
 };
 
 export const getMessageForErrorCode = (key) => ERROR_CODES[key] ?? key;

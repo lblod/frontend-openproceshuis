@@ -1,0 +1,36 @@
+.c-sensitive-data-review__file {
+  padding-top: 1.2rem;
+  margin-top: 1.2rem;
+  border-top: 1px solid var(--au-gray-200);
+
+  &:first-of-type {
+    border-top: none;
+    margin-top: 0;
+  }
+}
+
+.c-sensitive-data-review__preview .bpmn-container {
+  height: 300px;
+}
+
+.c-sensitive-data-review__list {
+  list-style: none;
+  padding: 0;
+  margin: 0.4rem 0 0;
+}
+
+.c-sensitive-data-review__item {
+  padding: 0.4rem 0;
+}
+
+.c-sensitive-data-review__meta,
+.c-sensitive-data-review__context {
+  margin-left: 2.8rem;
+  font-size: var(--au-h6);
+  color: var(--au-gray-700);
+}
+
+.c-sensitive-data-review__context mark {
+  background-color: var(--au-yellow-200);
+  color: inherit;
+}

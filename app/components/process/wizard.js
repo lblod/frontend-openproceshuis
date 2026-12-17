@@ -2,11 +2,17 @@ import Component from '@glimmer/component';
 
 import { action } from '@ember/object';
 import { tracked } from '@glimmer/tracking';
-import { task, timeout } from 'ember-concurrency';
+import { didCancel, task, timeout } from 'ember-concurrency';
 import { service } from '@ember/service';
+import { UploadFile } from 'ember-file-upload';
 
 import removeFileNameExtension from '../../utils/file-extension-remover';
 import { runInBatches } from '../../utils/batch';
+import { getMessageForErrorCode } from '../../utils/error-messages';
+import {
+  isBpmnFileWrapper,
+  SensitiveDataReview,
+} from '../../utils/sensitive-data';
 import { WizardAction } from '../wizard/actions';
 
 export default class ProcessWizard extends Component {
@@ -16,6 +22,7 @@ export default class ProcessWizard extends Component {
   @service currentSession;
   @service diagram;
   @service router;
+  @service sensitiveData;
 
   @tracked activeStepIndex = 0;
 
@@ -33,11 +40,16 @@ export default class ProcessWizard extends Component {
   @tracked successMessage = null;
   @tracked isSelectMainDiagramDisabled = false;
 
+  @tracked sensitiveDataReviews = [];
+  @tracked sensitiveDataFailedFiles = [];
+  @tracked anonymizationError = null;
+
   maxUploadAmount = 10;
 
   wizardStep = Object.freeze({
     SELECT_ACTION: 'select_action',
     UPLOAD_FILES: 'upload_files',
+    REVIEW_SENSITIVE_DATA: 'review_sensitive_data',
     SELECT_MAIN_PROCESS: 'select_main_process',
     CHANGE_MAIN_PROCESS: 'change_main_process',
     CREATE_PROCESS: 'create_process',
@@ -88,7 +100,10 @@ export default class ProcessWizard extends Component {
     if (!this.steps[this.activeStepIndex].canGoToNextStep) {
       return null;
     }
-    await this.activeStep.actionAtEndOfStep?.();
+    // A step can keep the user where they are, e.g. when its final action failed
+    if ((await this.activeStep.actionAtEndOfStep?.()) === false) {
+      return null;
+    }
     let nextStepIndex = this.activeStepIndex + 1;
     if (this.activeStepIsFinalStep) {
       return null;
@@ -100,7 +115,15 @@ export default class ProcessWizard extends Component {
       nextStepIndex++;
     }
     this.activeStepIndex = nextStepIndex;
-    this.executeCurrentStepActionAsTask.perform();
+    try {
+      await this.executeCurrentStepActionAsTask.perform();
+    } catch (error) {
+      if (!didCancel(error)) throw error;
+    }
+    // A step with nothing to show after its action, moves on by itself
+    if (this.activeStep?.isSkippedAfterAction) {
+      await this.nextStep();
+    }
   }
 
   executeCurrentStepActionAsTask = task({ drop: true }, async () => {
@@ -128,7 +151,28 @@ export default class ProcessWizard extends Component {
         ].includes(this.currentAction),
         canGoToNextStep:
           this.fileWrappers.length >= 1 || this.libraryFiles.length >= 1,
-        nextStepButtonLabel: 'Uploaden',
+        nextStepButtonLabel: this.hasBpmnFileWrappers
+          ? 'Controleren'
+          : 'Uploaden',
+      },
+      {
+        step: this.wizardStep.REVIEW_SENSITIVE_DATA,
+        title: 'Persoonsgegevens nakijken',
+        isStepShown:
+          [WizardAction.REPLACE_DIAGRAMS, WizardAction.ADD_FILES].includes(
+            this.currentAction,
+          ) && this.hasBpmnFileWrappers,
+        action: async () => await this.detectSensitiveData(),
+        actionAtEndOfStep: async () => await this.anonymizeSensitiveData(),
+        isSkippedAfterAction:
+          this.sensitiveDataReviews.length === 0 &&
+          this.sensitiveDataFailedFiles.length === 0,
+        canGoToNextStep: true,
+        nextStepButtonLabel: this.sensitiveDataReviews.some(
+          (review) => review.hasSelection,
+        )
+          ? 'Anonimiseren en uploaden'
+          : 'Uploaden',
       },
       {
         step: this.wizardStep.SELECT_MAIN_PROCESS,
@@ -229,8 +273,89 @@ export default class ProcessWizard extends Component {
       this.files = [];
       this.fileWrappers = [];
       this.libraryFiles = [];
+      this.sensitiveDataReviews = [];
+      this.sensitiveDataFailedFiles = [];
     }
     this.nextStep();
+  }
+
+  get hasBpmnFileWrappers() {
+    return this.fileWrappers.some(isBpmnFileWrapper);
+  }
+
+  /** Ask the anonymization service what it finds in every BPMN file that will be uploaded. */
+  async detectSensitiveData() {
+    this.successMessage = null;
+    this.anonymizationError = null;
+    const bpmnFileWrappers = this.fileWrappers.filter(isBpmnFileWrapper);
+    const reviews = [];
+    const failedFiles = [];
+    for (const [index, fileWrapper] of bpmnFileWrappers.entries()) {
+      this.loadingMessage = `Zoeken naar persoonsgegevens (${index + 1}/${bpmnFileWrappers.length})`;
+      try {
+        const results = await this.sensitiveData.identify(
+          fileWrapper.file,
+          fileWrapper.name,
+        );
+        if (results.length > 0) {
+          const xml = await fileWrapper.file.text();
+          reviews.push(new SensitiveDataReview(fileWrapper, xml, results));
+        }
+      } catch (error) {
+        console.error(error);
+        failedFiles.push({
+          name: fileWrapper.name,
+          reason: error.code ? getMessageForErrorCode(error.code) : null,
+        });
+      }
+    }
+    this.sensitiveDataReviews = reviews;
+    this.sensitiveDataFailedFiles = failedFiles;
+    this.loadingMessage = null;
+  }
+
+  /**
+   * Replace every reviewed file by an anonymized version with the ticked items masked. Returns
+   * false (stay in the step) when that fails; unticking everything uploads the file as it is.
+   */
+  async anonymizeSensitiveData() {
+    this.anonymizationError = null;
+    const reviews = this.sensitiveDataReviews.filter(
+      (review) => review.hasSelection && !review.maskedFileWrapper,
+    );
+    try {
+      for (const [index, review] of reviews.entries()) {
+        this.loadingMessage = `Bestanden anonimiseren (${index + 1}/${reviews.length})`;
+        const blob = await this.sensitiveData.anonymize(
+          review.fileWrapper.file,
+          review.name,
+          review.selected,
+          review.rejected,
+        );
+        const masked = UploadFile.fromBlob(
+          new File([blob], review.name, { type: 'application/xml' }),
+        );
+        masked.name = review.name;
+        review.maskedFileWrapper = masked;
+      }
+    } catch (error) {
+      console.error(error);
+      this.anonymizationError =
+        'Het anonimiseren is mislukt. Probeer het opnieuw, of vink alles uit om het bestand ongewijzigd op te laden.';
+      return false;
+    } finally {
+      this.loadingMessage = null;
+    }
+
+    this.fileWrappers = this.fileWrappers.map((fileWrapper) => {
+      const review = this.sensitiveDataReviews.find(
+        (r) => r.fileWrapper === fileWrapper,
+      );
+      return review?.hasSelection && review.maskedFileWrapper
+        ? review.maskedFileWrapper
+        : fileWrapper;
+    });
+    return true;
   }
 
   @action
