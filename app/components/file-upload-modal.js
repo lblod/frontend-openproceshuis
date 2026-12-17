@@ -6,29 +6,21 @@ import { service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { task } from 'ember-concurrency';
 import fileQueue from 'ember-file-upload/helpers/file-queue';
-import { UploadFile } from 'ember-file-upload';
-import BpmnViewerModifier from './bpmn-viewer';
 
 export default class FileUploadModalComponent extends Component {
-  bpmnViewer = BpmnViewerModifier;
   fileQueueHelper = fileQueue;
   @service fileQueue;
   @service api;
   @service store;
 
   @tracked uploadErrorData = [];
-  @tracked showDropzone = true;
-  @tracked preview = undefined;
 
   @tracked uploadedFileIds = [];
 
-  @tracked fileHasSensitiveInformation = false;
-  @tracked sensitiveDataResults = [];
-  @tracked sensitiveDataToAnonymize = [];
   modelName = this.args.modelName || 'Proces';
 
   get uploadingMsg() {
-    if (this.queue.files.length && !this.detectSensitiveData?.isRunning)
+    if (this.queue.files.length)
       return `Bezig met het opladen van ${this.queue.files.length} bestand(en). (${this.queue.progress}%)`;
 
     if (this.args.updateModel?.isRunning)
@@ -39,10 +31,6 @@ export default class FileUploadModalComponent extends Component {
 
     if (this.args.extractBpmnElements?.isRunning) {
       return 'Processtappen extraheren ...';
-    }
-
-    if (this.detectSensitiveData?.isRunning) {
-      return 'Detecteren van gevoelige informatie in bestand ...';
     }
 
     return 'Laden ...';
@@ -97,30 +85,6 @@ export default class FileUploadModalComponent extends Component {
 
   upload = task({ enqueue: true }, async (fileWrapper) => {
     this.resetErrors();
-
-    if (
-      this.args.isSensitiveDataDetectInUploadFlow &&
-      fileWrapper.name.endsWith('.bpmn')
-    ) {
-      try {
-        const response = await this.detectSensitiveData.perform(
-          fileWrapper.file,
-        );
-        const results = response['pii_results'];
-        if (results.length > 0) {
-          this.showDropzone = false;
-          this.preview = await fileWrapper.file.text();
-
-          this.sensitiveDataResults = results;
-          this.fileHasSensitiveInformation = true;
-          this.sensitiveDataToAnonymize = [...results];
-        }
-      } catch (error) {
-        this.addError(fileWrapper, 'Error during sensitive data detection.');
-        this.removeFileFromQueue(fileWrapper);
-      }
-      return;
-    }
 
     const savedFileId = await this.saveFileInDatabase(fileWrapper);
     this.uploadedFileIds.push(savedFileId);
@@ -210,56 +174,12 @@ export default class FileUploadModalComponent extends Component {
     }
   }
 
-  detectSensitiveData = task(async (file) => {
-    const formData = new FormData();
-    formData.append('file', file);
-    const response = await this.api.fetch('/anonymization/bpmn/identify', {
-      method: 'POST',
-      body: formData,
-    });
-    const sensitiveDataResults = await response.json();
-    return sensitiveDataResults;
-  });
-
-  maskSensitiveData = task(async () => {
-    const originalFileWrapper = this.queue.files[0];
-
-    const formData = new FormData();
-    formData.append('file', originalFileWrapper.file, originalFileWrapper.name);
-    formData.append('pointers', JSON.stringify(this.sensitiveDataToAnonymize));
-
-    const response = await this.api.fetch('/anonymization/bpmn/anonymize', {
-      method: 'POST',
-      body: formData,
-    });
-
-    const maskedFileWrapper = UploadFile.fromBlob(await response.blob());
-    maskedFileWrapper.name = originalFileWrapper.name;
-
-    this.removeFileFromQueue(originalFileWrapper);
-    this.queue.add(maskedFileWrapper);
-
-    this.fileHasSensitiveInformation = false;
-    this.sensitiveDataResults = [];
-    this.sensitiveDataToAnonymize = [];
-    this.preview = undefined;
-    this.showDropzone = true;
-
-    await this.processFile.perform(maskedFileWrapper);
-  });
-
   @action
   closeModal() {
     this.queue.files.slice().forEach((file) => this.removeFileFromQueue(file));
     this.upload.cancelAll();
-    this.detectSensitiveData.cancelAll();
 
     this.uploadErrorData = [];
-    this.showDropzone = true;
-    this.preview = undefined;
-    this.fileHasSensitiveInformation = false;
-    this.sensitiveDataResults = [];
-    this.sensitiveDataToAnonymize = [];
 
     this.args.closeModal();
   }
@@ -293,20 +213,6 @@ export default class FileUploadModalComponent extends Component {
     return true;
   }
 
-  @action
-  handleSensitiveDataSelection(result, isChecked) {
-    if (isChecked) {
-      this.sensitiveDataToAnonymize = [
-        ...this.sensitiveDataToAnonymize,
-        result,
-      ];
-    } else {
-      this.sensitiveDataToAnonymize = this.sensitiveDataToAnonymize.filter(
-        (item) => item !== result,
-      );
-    }
-  }
-
   notifyQueueUpdate() {
     if (this.args.onQueueUpdate) {
       this.args.onQueueUpdate(this.calculateQueueInfo());
@@ -332,7 +238,6 @@ export default class FileUploadModalComponent extends Component {
 
   resetErrors() {
     this.uploadErrorData = [];
-    this.sensitiveDataResults = null;
   }
 
   removeFileFromQueue(fileWrapper) {
